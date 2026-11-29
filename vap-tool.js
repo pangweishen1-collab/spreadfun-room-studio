@@ -73,7 +73,7 @@
   let ordinaryEffects=null,colorPickView=null;
   state.keyColor=null;state.pickingColor=false;
   const colorProbe=document.createElement('canvas');
-  const outputWidth=720,outputHeight=1560,outputFps=24,defaultCrf=28,recommendedCrf=25;
+  const outputWidth=720,outputHeight=1560,outputFps=24,recommendedCrf=25;
   const packedWidthByAlpha={0.5:1088,1:1456};
   let exportSettingMode='initial',outputMode='gift';
   const outputSettings={room:{crf:'30',recommendation:'custom',keepAudio:false,volume:'60'}};
@@ -110,7 +110,7 @@
   });
   copy.zh.packedAlpha='已识别 Alpha 通道';
   copy.en.packedAlpha='Alpha channel detected';
-  $('Crf').value=String(defaultCrf);
+  $('Crf').value=String(recommendedCrf);
   $('Alpha').value='0.5';
   $('Codec').value='avc';
   $('Method').value='auto';$('Volume').value='60';$('VerticalMask').open=true;
@@ -147,9 +147,9 @@
   const neutralName=name=>String(name||'').replace(/\u6781\u77ac|\u006a\u0069\u0073\u0068\u0075\u006e/gi,'').replace(/^[_\s-]+|[_\s-]+$/g,'')||'video';
   const getEngine=()=>enginePromise||(enginePromise=import('./vap-engine.mjs?v=20261125-issue-feedback').catch(error=>{enginePromise=null;throw error}));
   const displayedPhase=()=>state.encoderDownload===null?state.phase:'downloadingEncoder';
-  function recommendedExportBytes(){
-    const info=state.sourceVapConfig?.info,declared=info?.f/info?.fps;
-    const duration=state.meta.videoDuration??state.meta.duration;
+  function recommendedExportBytes(source=state){
+    const info=source.sourceVapConfig?.info,declared=info?.f/info?.fps;
+    const duration=source.meta.videoDuration??source.meta.duration;
     return Math.min(duration,declared>0?declared:duration)<=5+1e-6?1_500_000:2_500_000;
   }
   function sizeMessage(key,bytes){return t(key).replace('{size}',String(bytes/1e6))}
@@ -170,28 +170,39 @@
     const codes={unsupported:'errorUnsupported',file:'errorFile',decode:'errorDecode',encode:'errorEncode','encoder-download':'errorEncoderDownload',cadence:'errorCadence',audio:'errorAudio',matte:'errorMatte',invalid:'errorInvalid',limits:'errorLimits',storage:'errorStorage',cancelled:'cancelled'};
     return codes[error?.code]||fallback;
   }
-  function options({preview=false}={}){
+  function encodingProfile(){
+    return {
+      room:roomMode(),crf:crfValue(),recommendation:exportSettingMode,alphaScale:Number($('Alpha').value),videoCodec:$('Codec').value,
+      method:$('Method').value,screenColor:$('Screen').value,keyColor:state.keyColor?.slice(),maskFile:state.maskFile,
+      keepAudio:$('KeepAudio').checked,audioGain:Number($('Volume').value)/100,verticalMask:{...state.verticalMask},giftFade:{...state.giftFade},
+      keyTolerance:Number($('Tolerance').value),edgeSoftness:Number($('Softness').value),spill:Number($('Spill').value),lightRecovery:$('LightRecovery').checked,
+    };
+  }
+  function options({preview=false,source=state,profile=encodingProfile(),verticalMask=profile.verticalMask,batch=false}={}){
     const width=outputWidth,height=outputHeight,fps=outputFps;
-    const crf=crfValue(),alphaScale=Number($('Alpha').value),videoCodec=$('Codec').value;
+    const {crf,alphaScale,videoCodec,room,screenColor,audioGain}=profile,sequence=source.file?.kind==='image_sequence';
     if((!preview&&crf===null)||![0.5,1].includes(alphaScale)||!['hevc','avc'].includes(videoCodec)){
       throw Object.assign(new Error('invalid export fields'),{code:'invalid'});
     }
-    const matteMethod=activeMethod(),sourceKind=matteMethod==='chroma_key'?'chroma_mp4':'plain_mp4';
-    if(isSequence()&&state.file.frameCount/fps>120)throw Object.assign(new Error('sequence duration exceeds limit'),{code:'limits'});
-    if(matteMethod==='manual_mask'&&!state.maskFile)throw Object.assign(new Error('mask required'),{uiKey:'errorMask'});
-    const verticalMask=roomMode()?{...maskDefaults,enabled:false}:state.verticalMask;if(!validVerticalMask(verticalMask))throw Object.assign(new Error('invalid vertical mask'),{code:'invalid'});
-    const giftFade=roomMode()?{enabled:false,fadeIn:0,fadeOut:0}:state.giftFade;if(!validGiftFade(giftFade))throw Object.assign(new Error('invalid gift fade'),{code:'invalid'});
-    const audioGain=Number($('Volume').value)/100;if(!Number.isFinite(audioGain)||audioGain<0||audioGain>2)throw Object.assign(new Error('invalid volume'),{code:'invalid'});
-    const resourceOptions={...(!roomMode()&&resourceEditor?.getOptions()||{resources:[]}),resourceMode:'dynamic'};
-    if(!preview&&!roomMode()&&resourceEditor?.hasErrors())throw Object.assign(new Error('invalid resources'),{uiKey:'resourceInvalid'});
+    const matteMethod=room||sequence||source.sourceVapConfig?'opaque':profile.method==='auto'?source.detectedMethod:profile.method;
+    const sourceKind=matteMethod==='chroma_key'?'chroma_mp4':'plain_mp4';
+    if(sequence&&source.file.frameCount/fps>120)throw Object.assign(new Error('sequence duration exceeds limit'),{code:'limits'});
+    if(matteMethod==='manual_mask'&&!profile.maskFile)throw Object.assign(new Error('mask required'),{uiKey:'errorMask'});
+    if(room)verticalMask={...maskDefaults,enabled:false};
+    if(!validVerticalMask(verticalMask))throw Object.assign(new Error('invalid vertical mask'),{code:'invalid'});
+    const giftFade=room||batch&&source.sourceVapConfig?{enabled:false,fadeIn:0,fadeOut:0}:profile.giftFade;
+    if(!validGiftFade(giftFade))throw Object.assign(new Error('invalid gift fade'),{code:'invalid'});
+    if(!Number.isFinite(audioGain)||audioGain<0||audioGain>2)throw Object.assign(new Error('invalid volume'),{code:'invalid'});
+    const resourceOptions={...(batch?{resources:source.resources||[]}:!room&&resourceEditor?.getOptions()||{resources:[]}),resourceMode:'dynamic'};
+    if(!batch&&!preview&&!room&&resourceEditor?.hasErrors())throw Object.assign(new Error('invalid resources'),{uiKey:'resourceInvalid'});
     // Incomplete slots may be edited while the source and valid slots remain visible.
     if(preview)resourceOptions.resources=resourceOptions.resources.filter(r=>r.type==='image'?r.file instanceof Blob&&r.file.size:r.text?.trim());
-    const customColor=matteMethod==='chroma_key'&&$('Screen').value==='custom';
-    if(customColor&&!validScreenBackground(state.keyColor))throw Object.assign(new Error('screen color required'),{code:'invalid'});
-    const background=customColor?state.keyColor:matteMethod==='chroma_key'&&$('Screen').value==='auto'&&state.sourceKind==='chroma_mp4'?state.detectedBackground:null;
+    const customColor=matteMethod==='chroma_key'&&screenColor==='custom';
+    if(customColor&&!validScreenBackground(profile.keyColor))throw Object.assign(new Error('screen color required'),{code:'invalid'});
+    const background=customColor?profile.keyColor:matteMethod==='chroma_key'&&screenColor==='auto'&&source.sourceKind==='chroma_mp4'?source.detectedBackground:null;
     const exportOptions=preview?{}:{crf};
-    if(!preview&&exportSettingMode==='recommended')exportOptions.recommendedBytes=recommendedExportBytes();
-    return {...resourceOptions,sourceVapConfig:state.sourceVapConfig||undefined,rgbAlphaMode:'premultiplied',sourceKind,matteMethod,screenColor:$('Screen').value,...(background?{background:background.slice()}:{}),adaptiveChroma:matteMethod==='chroma_key'&&state.adaptiveChroma&&($('Screen').value==='auto'||customColor),fixedStandard:true,alphaScale,videoCodec,...exportOptions,width,height,fps,videoOffsetY:state.videoOffsetY,keepAudio:$('KeepAudio').checked,audioGain,confirmedOpaque:matteMethod==='opaque',verticalMask:{...verticalMask},giftFade:{...giftFade},maskFile:state.maskFile,keyTolerance:Number($('Tolerance').value),edgeSoftness:Number($('Softness').value),spill:Number($('Spill').value),lightRecovery:matteMethod==='chroma_key'&&$('LightRecovery').checked};
+    if(!preview&&profile.recommendation==='recommended')exportOptions.recommendedBytes=recommendedExportBytes(source);
+    return {...resourceOptions,sourceVapConfig:source.sourceVapConfig||undefined,rgbAlphaMode:'premultiplied',sourceKind,matteMethod,screenColor,...(background?{background:background.slice()}:{}),adaptiveChroma:matteMethod==='chroma_key'&&source.adaptiveChroma&&(screenColor==='auto'||customColor),fixedStandard:true,alphaScale,videoCodec,...exportOptions,width,height,fps,videoOffsetY:source.videoOffsetY,keepAudio:profile.keepAudio,audioGain,confirmedOpaque:matteMethod==='opaque',verticalMask:{...verticalMask},giftFade:{...giftFade},maskFile:profile.maskFile,keyTolerance:profile.keyTolerance,edgeSoftness:profile.edgeSoftness,spill:profile.spill,lightRecovery:matteMethod==='chroma_key'&&profile.lightRecovery};
   }
   function stopColorPick(restore=true){
     if(!state.pickingColor)return;
@@ -267,7 +278,7 @@
   function giftFadeChanged(){
     pause();invalidateResult();state.previewError=false;previewVersion++;lastPreviewTime=-1;if(state.giftFade.enabled)state.view='transparent';sync();if(validGiftFade(state.giftFade))requestPreview();
   }
-  function maskBounds(key){const m=state.verticalMask,gap=.001;return {topStart:[0,m.topEnd-gap],topEnd:[m.topStart+gap,m.bottomStart],bottomStart:[m.topEnd,m.bottomEnd-gap],bottomEnd:[m.bottomStart+gap,1]}[key]}
+  function maskBounds(key,m=state.verticalMask){const gap=.001;return {topStart:[0,m.topEnd-gap],topEnd:[m.topStart+gap,m.bottomStart],bottomStart:[m.topEnd,m.bottomEnd-gap],bottomEnd:[m.bottomStart+gap,1]}[key]}
   function positionMaskOverlay(){
     const overlay=$('MaskOverlay');if(overlay.hidden)return;const r=canvas.getBoundingClientRect(),s=stage.getBoundingClientRect();
     overlay.style.left=(r.left-s.left-(stage.clientLeft||0))+'px';overlay.style.top=(r.top-s.top-(stage.clientTop||0))+'px';overlay.style.width=(r.width||r.right-r.left)+'px';overlay.style.height=(r.height||r.bottom-r.top)+'px';
@@ -341,10 +352,10 @@
     for(const id of ['ResourcePanel','VerticalMask','GiftFade','GiftAdvanced'])$(id).hidden=room;
     root.dataset.state=state.loading?'loading':state.converting||state.packing?'processing':state.notice&&state.errorTone==='error'?'error':state.result?'success':ready?'ready':'idle';
     root.setAttribute('aria-busy',String(locked));stage.setAttribute('aria-busy',String(locked));stage.classList.toggle('has-file',ready);stage.classList.toggle('upload-ready',!ready);
-    for(const id of ['Upload','Replace','Input','SequenceInput','InputVideo','InputSequence','Method','Screen','MaskPick','MaskInput','Crf','Alpha','Codec','KeepAudio','Tolerance','Softness','Spill','LightRecovery'])$(id).disabled=locked;
+    for(const id of ['Upload','BatchOpen','BatchOpenEmpty','Replace','Input','SequenceInput','InputVideo','InputSequence','Method','Screen','MaskPick','MaskInput','Crf','Alpha','Codec','KeepAudio','Tolerance','Softness','Spill','LightRecovery'])$(id).disabled=locked;
     for(const id of ['Play','Mute','Timeline','ViewOriginal','ViewTransparent','ViewAlpha'])$(id).disabled=locked||!ready||state.pickingColor;
     for(const [id] of previewBackgrounds)$('Bg'+id).disabled=locked;
-    $('Empty').hidden=ready;$('Sourcebar').hidden=!ready;$('Playback').hidden=!ready;$('ViewToolbar').hidden=false;
+    $('Empty').hidden=ready;$('BatchOpen').hidden=!ready;$('Sourcebar').hidden=!ready;$('Playback').hidden=!ready;$('ViewToolbar').hidden=false;
     $('SourceVideo').hidden=sequence||!ready||(state.view!=='original'&&state.previewReady);$('PreviewCanvas').hidden=!ready||(!sequence&&state.view==='original')||!state.previewReady;
     $('InputVideo').setAttribute('aria-pressed',String(!sequenceInput));$('InputSequence').setAttribute('aria-pressed',String(sequenceInput));$('InputModes').setAttribute('aria-label',t('inputModes'));$('InputModes').hidden=true;$('DetectedType').hidden=true;
     root.querySelector('[data-vap-i18n="uploadTitle"]').textContent=t('uploadTitle');root.querySelector('[data-vap-i18n="uploadHint"]').textContent=t('uploadHint');$('Upload').textContent=t('upload');$('Replace').textContent=t('replace');
@@ -530,50 +541,56 @@
       kinds.push(kind);
     }
     if(!selected.length)return null;
+    if(selected.length>1&&kinds.every(kind=>kind==='video'))return {mode:'batch',files:selected};
     if(kinds.every(kind=>kind==='frames'))return {mode:'sequence',files:selected};
     if(selected.length===1&&kinds[0]==='zip')return {mode:'sequence',files:selected};
     return selected.length===1&&kinds[0]==='video'?{mode:'video',files:selected}:null;
   }
+  async function inspectSource(file,url){
+    const browserMeta=await readMetadata(url),engine=await getEngine();
+    let sourceVapConfig=null;
+    if(file instanceof Blob){
+      const protocol=await import('./vap-protocol.mjs?v=20261111-official-pack');
+      try{sourceVapConfig=await protocol.readSourceVapConfig(file)}catch(error){throw Object.assign(error,{uiKey:'errorVapSource'})}
+    }
+    let meta={...browserMeta,...await engine.inspectVideo(file,{detectSource:!sourceVapConfig,sourceVapConfig})};
+    sourceVapConfig??=meta.inferredVapConfig??null;
+    if(sourceVapConfig){
+      if((sourceVapConfig.src?.length||0)>6)throw Object.assign(new Error('too many native resource slots'),{uiKey:'errorResourceLimit'});
+      if(sourceVapConfig.info.videoW!==meta.width||sourceVapConfig.info.videoH!==meta.height)throw Object.assign(new Error('VAP source dimensions differ'),{uiKey:'errorVapSource'});
+      meta={...meta,packedWidth:meta.width,packedHeight:meta.height,width:sourceVapConfig.info.w,height:sourceVapConfig.info.h};
+    }
+    if(!Number.isFinite(meta.duration)||meta.duration<=0||meta.duration>120||meta.width<1||meta.height<1||Math.max(meta.width,meta.height)>4096)throw Object.assign(new Error('source exceeds limits'),{code:'limits'});
+    const detected=meta.sourceDetection;
+    const chroma=!sourceVapConfig&&detected?.sourceKind==='chroma_mp4'&&screenColors.includes(detected.screenColor);
+    return {meta,sourceVapConfig,sourceKind:chroma?'chroma_mp4':'plain_mp4',
+      detectedMethod:sourceVapConfig?'opaque':chroma?'chroma_key':['black_luma','white_luma'].includes(detected?.matteMethod)?detected.matteMethod:'opaque',
+      detectedScreen:chroma?detected.screenColor:'auto',detectedBackground:chroma&&validScreenBackground(detected.background)?detected.background.slice():null,
+      adaptiveChroma:chroma&&detected.backgroundVariation===true};
+  }
+  let batch;
   async function loadFiles(files){
-    if(busy()||!files?.length)return;
+    if(busy()||batch?.isOpen()||!files?.length)return;
     const selection=sourceSelection(files);if(!selection){showNotice('errorFile');return}
     if(selection.mode==='sequence')return loadSequence(selection.files);
+    if(selection.mode==='batch'){if(batch)batch.add(selection.files);else showNotice('errorFile');return}
     const file=selection.files[0];
     const version=++loadVersion;pause();state.loading=true;state.notice=null;state.progress=0;sync();
     const uploadProgress=sourceUploadProgress=window.UploadProgress?.begin();
     let url;
     try{
       url=URL.createObjectURL(file);
-      const browserMeta=await readMetadata(url);
-      const engine=await getEngine();
-      let sourceVapConfig=null;
-      if(file instanceof Blob){
-        const protocol=await import('./vap-protocol.mjs?v=20261111-official-pack');
-        try{sourceVapConfig=await protocol.readSourceVapConfig(file)}catch(error){throw Object.assign(error,{uiKey:'errorVapSource'})}
-      }
-      let meta={...browserMeta,...await engine.inspectVideo(file,{detectSource:!sourceVapConfig,sourceVapConfig})};
-      sourceVapConfig??=meta.inferredVapConfig??null;
-      if(sourceVapConfig){
-        if((sourceVapConfig.src?.length||0)>6)throw Object.assign(new Error('too many native resource slots'),{uiKey:'errorResourceLimit'});
-        if(sourceVapConfig.info.videoW!==meta.width||sourceVapConfig.info.videoH!==meta.height)throw Object.assign(new Error('VAP source dimensions differ'),{uiKey:'errorVapSource'});
-        meta={...meta,packedWidth:meta.width,packedHeight:meta.height,width:sourceVapConfig.info.w,height:sourceVapConfig.info.h};
-      }
+      const source=await inspectSource(file,url),{sourceVapConfig}=source;
       if(version!==loadVersion)return;
-      if(!Number.isFinite(meta.duration)||meta.duration<=0||meta.duration>120||meta.width<1||meta.height<1||Math.max(meta.width,meta.height)>4096)throw Object.assign(new Error('source exceeds limits'),{code:'limits'});
-      const old=state.sourceUrl;cleanupProcessor();releaseResult();commitSourceEffects(!!sourceVapConfig);state.keyColor=null;state.file=file;state.meta=meta;state.sourceVapConfig=sourceVapConfig;state.inputMode='video';state.sourceUrl=url;url=null;state.revision++;state.notice=null;state.previewError=false;
+      const old=state.sourceUrl;cleanupProcessor();releaseResult();commitSourceEffects(!!sourceVapConfig);Object.assign(state,source);state.keyColor=null;state.file=file;state.inputMode='video';state.sourceUrl=url;url=null;state.revision++;state.notice=null;state.previewError=false;
       resourceEditor?.setSource(sourceVapConfig);
-      const detected=meta.sourceDetection;state.sourceKind=!sourceVapConfig&&detected?.sourceKind==='chroma_mp4'&&screenColors.includes(detected.screenColor)?'chroma_mp4':'plain_mp4';
-      state.detectedMethod=sourceVapConfig?'opaque':state.sourceKind==='chroma_mp4'?'chroma_key':['black_luma','white_luma'].includes(detected?.matteMethod)?detected.matteMethod:'opaque';
-      state.detectedScreen=state.sourceKind==='chroma_mp4'?detected.screenColor:'auto';
-      state.detectedBackground=state.sourceKind==='chroma_mp4'&&validScreenBackground(detected.background)?detected.background.slice():null;
-      state.adaptiveChroma=state.sourceKind==='chroma_mp4'&&detected.backgroundVariation===true;
       $('Screen').value='auto';$('Method').value='auto';
       state.view=sourceVapConfig||!roomMode()&&(state.verticalMask.enabled||state.giftFade.enabled)?'transparent':'original';if(!roomMode()&&state.verticalMask.enabled)$('VerticalMask').open=true;
       sourceNonce++;autoplaySource={nonce:sourceNonce,file};state.sourceFrameReady=false;state.previewReady=false;cancelSourceFrameWait();sync();
       video.src=state.sourceUrl;video.muted=true;video.load();waitForSourceFrame();$('DownloadReceipt').hidden=true;
       if(old)URL.revokeObjectURL(old);
       applyExportRecommendation();
-      void engine.prewarmVapEncoder().catch(()=>{});
+      void getEngine().then(engine=>engine.prewarmVapEncoder()).catch(()=>{});
     }catch(error){if(version===loadVersion){root.dataset.lastError=String(error?.message||error);state.notice=error.uiKey||errorKey(error,'errorLoad');state.errorTone='error'}}
     finally{
       uploadProgress?.finish();if(sourceUploadProgress===uploadProgress)sourceUploadProgress=null;
@@ -692,9 +709,9 @@
       }
     }catch(error){root.dataset.lastError=String(error?.message||error);state.notice=errorKey(error,kind==='zip'?'errorZip':'errorDownload');state.errorTone='error'}finally{state.packing=false;sync()}
   }
-  function resourceBundleReadme(config){
+  function resourceBundleReadme(config,stem=filename()){
     const entries=config.funToolkit?.resourceManifest||[],bindings=Object.fromEntries(entries.map(item=>['['+item.tag+']',item.type==='image'?'./'+item.file:item.text]));
-    return 'Fun Toolkit · VAP 动态资源 / Dynamic resources\n\nMP4 包含 RGB、Alpha、资源遮罩和 VAP v2 src/frame 配置。头像文件不嵌入 MP4，请将 resources/ 中的文件与视频一起接入。\nMP4 contains RGB, alpha, resource masks and VAP v2 src/frame metadata. Avatar images are supplied separately from resources/.\n\nTencent Web SDK example:\nconst config = await fetch("./vapc.json").then(response => response.json());\nfor (const source of config.src) source.srcTag = "[" + source.srcTag + "]";\nnew Vap().play({container:document.querySelector("#player"),src:"./'+filename()+'.mp4",config,...'+JSON.stringify(bindings,null,2)+'});\n\n文本、头像可用相同标签传入新的值，视频无需重新编码。本站“查看 VAP 成品”页面也可以重新绑定标签测试。\nReplace these tag values to change the avatar or text without re-encoding. You can also bind resources in this site’s VAP output checker.\n\nNative iOS / Android: use the target SDK resource delegate and the srcTag values in vapc.json. Device compatibility must be tested on the target SDK.\n';
+    return 'Fun Toolkit · VAP 动态资源 / Dynamic resources\n\nMP4 包含 RGB、Alpha、资源遮罩和 VAP v2 src/frame 配置。头像文件不嵌入 MP4，请将 resources/ 中的文件与视频一起接入。\nMP4 contains RGB, alpha, resource masks and VAP v2 src/frame metadata. Avatar images are supplied separately from resources/.\n\nTencent Web SDK example:\nconst config = await fetch("./vapc.json").then(response => response.json());\nfor (const source of config.src) source.srcTag = "[" + source.srcTag + "]";\nnew Vap().play({container:document.querySelector("#player"),src:"./'+stem+'.mp4",config,...'+JSON.stringify(bindings,null,2)+'});\n\n文本、头像可用相同标签传入新的值，视频无需重新编码。本站“查看 VAP 成品”页面也可以重新绑定标签测试。\nReplace these tag values to change the avatar or text without re-encoding. You can also bind resources in this site’s VAP output checker.\n\nNative iOS / Android: use the target SDK resource delegate and the srcTag values in vapc.json. Device compatibility must be tested on the target SDK.\n';
   }
   let zipPromise=null;
   function loadZip(){
@@ -703,11 +720,11 @@
     return zipPromise;
   }
   function setActive(active){
-    state.active=!!active;if(!state.active){stopColorPick();endMaskDrag();endVideoDrag();pause();cleanupProcessor();if(state.converting)cancel()}else{sync();requestPreview()}
+    state.active=!!active;if(!state.active){batch?.suspend();stopColorPick();endMaskDrag();endVideoDrag();pause();cleanupProcessor();if(state.converting)cancel()}else{sync();requestPreview()}
     document.dispatchEvent(new CustomEvent('vap:active',{detail:{active:state.active}}));
   }
   function setLanguage(value){
-    lang=value==='en'?'en':'zh';root.querySelectorAll('[data-vap-i18n]').forEach(node=>node.textContent=t(node.dataset.vapI18n));sync();
+    lang=value==='en'?'en':'zh';root.querySelectorAll('[data-vap-i18n]').forEach(node=>node.textContent=t(node.dataset.vapI18n));batch?.localize(lang);sync();
   }
   function selectOutputMode(next){
     if(busy()||next===outputMode)return;
@@ -810,5 +827,18 @@
   window.addEventListener('blur',()=>{stopColorPick();endMaskDrag();endVideoDrag();sync();requestPreview()});
   window.addEventListener('pagehide',event=>{sourceNonce++;stopColorPick();endVideoDrag();cancelSourceFrameWait();pause();cleanupProcessor();cancel();if(!event.persisted){if(state.sourceUrl)URL.revokeObjectURL(state.sourceUrl);if(state.result)URL.revokeObjectURL(state.result.url);state.result?.resourceRenderer?.dispose();resourcePreview?.dispose();resourceEditor?.dispose();void previewAudioContext?.close()}});
   window.addEventListener('pageshow',event=>{if(event.persisted&&state.file&&!state.sourceFrameReady){waitForSourceFrame();if(video.readyState>=2)sourceDataLoaded()}});
+  batch=window.VapBatch?.create({
+    root,t,maskFields,maskBounds,busy,pause,getEngine,inspectSource,sourceSelection,loadZip,triggerDownload,resourceBundleReadme,
+    getResourceModule,getGiftFadeModule,
+    getMatteModule:()=>import('./vap-matte.mjs?v=20261102-gradientkey3'),
+    profile(){
+      const profile=encodingProfile();
+      if(profile.recommendation==='initial'){profile.crf=recommendedCrf;profile.recommendation='recommended'}
+      if(!validVerticalMask(profile.verticalMask))profile.verticalMask={...maskDefaults};
+      return profile;
+    },
+    options:(source,profile,verticalMask,preview)=>options({source,profile,verticalMask,preview,batch:true}),
+    errorLabel:(error,key)=>error.uiKey||errorKey(error,key),
+  });
   window.VapTool={setActive,setLanguage};setLanguage(lang);
 })();

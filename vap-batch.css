@@ -1,0 +1,82 @@
+#vapTool .vap-upload-actions{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,330px);margin-top:24px;
+}
+#vapTool .vap-upload-actions .vap-button{min-width:0;white-space:normal;text-wrap:balance}
+#vapTool #vapBatchOpenEmpty{background:transparent}
+#vapTool #vapBatchOpenEmpty:not(:disabled){border-color:var(--tool-field-border,#8b95a5)}
+@media(hover:hover) and (pointer:fine){
+  #vapTool #vapBatchOpenEmpty:hover:not(:disabled){border-color:currentColor}
+}
+#vapTool .vap-batch{
+  box-sizing:border-box;width:min(1000px,calc(100% - 24px));max-height:min(800px,calc(100dvh - 24px));padding:0;
+  border:1px solid var(--line);border-radius:22px;background:var(--card,#fff);color:var(--tool-heading,#1c2637);
+  box-shadow:0 24px 90px #15243b30;
+}
+#vapTool .vap-batch[open]{display:flex;flex-direction:column}
+#vapTool .vap-batch::backdrop{background:#12203380}
+#vapTool .vap-batch-heading,#vapTool .vap-batch-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;flex:none;background:#fff;
+}
+#vapTool .vap-batch-heading{border-bottom:1px solid var(--line)}
+#vapTool .vap-batch-heading h2,#vapTool .vap-batch h3,#vapTool .vap-batch p{margin:0}
+#vapTool .vap-batch-heading h2{font-size:20px;line-height:1.35}
+#vapTool .vap-batch-heading p{margin-top:5px}
+#vapTool .vap-batch-body{
+  display:grid;grid-template-columns:minmax(160px,1fr) minmax(200px,1.3fr) minmax(190px,1.05fr);
+  align-items:start;gap:20px;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 20px 20px;
+}
+#vapTool .vap-batch h3,#vapTool .vap-batch-mask legend{font-size:14px;font-weight:650;line-height:1.4}
+#vapTool .vap-batch-queue-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#vapTool .vap-batch-queue-head .vap-button{min-height:34px;padding:5px 10px;font-size:12px}
+#vapTool .vap-batch-files{display:grid;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+#vapTool .vap-batch-files li{display:grid;grid-template-columns:minmax(0,1fr) 36px;align-items:stretch;gap:4px}
+#vapTool .vap-batch-file,#vapTool .vap-batch-remove{
+  min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;text-align:left;
+  font:inherit;cursor:pointer;
+}
+#vapTool .vap-batch-file{display:grid;gap:3px;align-content:center;padding:7px 9px;font-size:12px}
+#vapTool .vap-batch-file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vapTool .vap-batch-file small{font-size:11px;color:var(--tool-muted);overflow-wrap:anywhere}
+#vapTool .vap-batch-file small[data-error=true]{color:#aa3c28}
+#vapTool .vap-batch-file[aria-pressed=true]{border-color:#9dcaff;background:#ecf5ff;color:#0759b1}
+#vapTool .vap-batch-remove{text-align:center;color:var(--tool-muted);font-size:19px}
+#vapTool .vap-batch button:disabled{cursor:default}
+#vapTool .vap-batch-stage h3{margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vapTool .vap-batch-frame{
+  width:min(100%,270px,calc((100dvh - 245px)*.46154));min-width:min(100%,112px);aspect-ratio:720/1560;position:relative;
+  margin-inline:auto;border-radius:14px;background-color:#172231;
+  background-image:conic-gradient(#263547 25%,#172231 0 50%,#263547 0 75%,#172231 0);background-size:16px 16px;
+}
+#vapTool .vap-batch-frame canvas{
+  display:block;width:100%;height:100%;border-radius:inherit;touch-action:none;cursor:ns-resize;
+}
+#vapTool #vapBatchGuides{inset:0}
+#vapTool .vap-batch-preview-status{
+  position:absolute;inset:0;display:grid;place-content:center;padding:10px;text-align:center;border-radius:inherit;
+  background:#172231cf;color:#fff;font-size:12px;pointer-events:none;
+}
+#vapTool .vap-batch-seek,#vapTool .vap-batch-offset{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:5px;margin-top:13px;font-size:12px;
+}
+#vapTool .vap-batch-seek input,#vapTool .vap-batch-offset input{grid-column:1/-1;grid-row:2;width:100%;margin:0;accent-color:#0071e3}
+#vapTool .vap-batch output{font-variant-numeric:tabular-nums;color:var(--blue);white-space:nowrap}
+#vapTool #vapBatchApplyOffset{width:100%;margin-top:12px;font-size:12px}
+#vapTool .vap-batch-mask{min-width:0;margin:18px 0 0;padding:0;border:0}
+#vapTool .vap-batch-mask .vap-switch-row{margin:8px 0;min-height:30px}
+#vapTool .vap-batch-mask-fields{display:grid;gap:10px}
+#vapTool .vap-batch-mask-fields label{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:11px;color:var(--tool-muted)}
+#vapTool .vap-batch-mask-fields input{grid-row:2;grid-column:1/-1;width:100%;margin:0;accent-color:#0071e3}
+#vapTool .vap-batch-footer{border-top:1px solid var(--line)}
+#vapTool .vap-batch-footer progress{width:100%;height:8px;accent-color:#0071e3}
+#vapTool .vap-batch-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#vapTool .vap-batch-actions .vap-button{padding-inline:12px;font-size:12px}
+@media(max-width:700px){
+  #vapTool .vap-batch-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-inline:12px;gap:16px 10px}
+  #vapTool .vap-batch-queue{grid-column:1/-1}
+  #vapTool .vap-batch-files{grid-template-columns:repeat(auto-fit,minmax(min(100%,122px),1fr))}
+  #vapTool .vap-batch-heading,#vapTool .vap-batch-footer{padding:10px 12px}
+  #vapTool .vap-batch-footer{flex-wrap:wrap}
+  #vapTool .vap-batch-actions{margin-inline-start:auto}
+  #vapTool .vap-batch-frame{width:min(100%,205px)}
+  #vapTool .vap-batch-queue-head .vap-button,#vapTool .vap-batch-remove{min-height:44px}
+}

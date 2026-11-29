@@ -52,6 +52,7 @@ const tabs = [...byId('profileTabs').querySelectorAll('[role="tab"]')];
 const panels = tabs.map(tab => byId(tab.getAttribute('aria-controls')));
 const labels = root.querySelectorAll('[data-profile-text]');
 const outputSides = {medal: 400, vehicle: 200, gift: 200};
+const reviewWidth = 1080;
 const projectBar = byId('profileProjectBar');
 const projectCatalog = byId('profileProjectCatalog');
 const pendingNotice = byId('profileProjectPending');
@@ -283,7 +284,7 @@ function mountPreview(device, prefix, scenes) {
         const blob = await prepareProfileArtwork(file, outputSides[mode]);
         const url = URL.createObjectURL(blob);
         const image = artwork(url);
-        prepared.push({image, url, blob, sourceName: file.name});
+        prepared.push({image, url, blob, source: file, sourceName: file.name});
         progress?.advance();
       }
       prepared.forEach((asset, index) => {
@@ -364,50 +365,68 @@ function mountPreview(device, prefix, scenes) {
     try {
       // Include the entire screen, even rows below the visible page fold.
       if (sprite && !spriteImage) spriteImage = artwork(sprite);
-      const images = views.map(view => view.slot.asset?.image ?? spriteImage ?? view.fallback);
-      const artworkImages = [...new Set(images.filter(Boolean))];
+      const layers = views.map(view => {
+        const asset = view.slot.asset;
+        return {...view, asset, image: asset?.image ?? spriteImage ?? view.fallback};
+      });
+      const artworkImages = [...new Set(layers.map(layer => layer.image).filter(Boolean))];
       for (const image of artworkImages) image.loading = 'eager';
       await Promise.all([backdrop.decode(), ...artworkImages.map(image => image.decode())]);
       const style = getComputedStyle(overlay);
       const widthRatio = parseFloat(style.getPropertyValue('--profile-art-width')) / 100;
       const heightRatio = parseFloat(style.getPropertyValue('--profile-art-height')) / 100;
       const liftRatio = parseFloat(style.getPropertyValue('--profile-art-lift')) / 100;
-      const defaultOpacity = slots.some(slot => slot.asset)
+      const defaultOpacity = layers.some(layer => layer.asset)
         ? parseFloat(style.getPropertyValue('--profile-default-opacity')) : 1;
-      canvas.width = screen.width;
-      canvas.height = screen.height;
+      canvas.width = reviewWidth;
+      canvas.height = Math.round(screen.height * reviewWidth / screen.width);
       const context = canvas.getContext('2d');
+      context.scale(canvas.width / screen.width, canvas.height / screen.height);
+      context.imageSmoothingQuality = 'high';
       context.drawImage(backdrop, 0, 0, screen.width, screen.height);
       for (const {x, y, width, height, sourceX, sourceWidth = width} of backgroundPatches) {
         context.drawImage(backdrop, sourceX, y, sourceWidth, height, x, y, width, height);
       }
-      context.imageSmoothingQuality = 'high';
       if (clipY < screen.height) {
         context.beginPath();
         context.rect(0, 0, screen.width, clipY);
         context.clip();
       }
-      views.forEach((view, index) => {
-        const {slot, x, y, width: boxWidth, height: boxHeight, column, row} = view;
-        const image = images[index];
-        if (!image) return;
+      for (const {asset, image, x, y, width: boxWidth, height: boxHeight, column, row} of layers) {
+        if (!image) continue;
         const artWidth = boxWidth * widthRatio;
         const artHeight = boxHeight * heightRatio;
-        context.globalAlpha = slot.asset ? 1 : defaultOpacity;
+        context.globalAlpha = asset ? 1 : defaultOpacity;
         if (image === spriteImage) {
           context.drawImage(image, column * boxWidth, row * boxHeight, boxWidth, boxHeight,
             x, y, artWidth, artHeight);
-          return;
+          continue;
         }
-        const scale = Math.min(artWidth / image.naturalWidth, artHeight / image.naturalHeight);
-        const width = image.naturalWidth * scale;
-        const height = image.naturalHeight * scale;
-        context.drawImage(image, x + (boxWidth - width) / 2,
-          y + (boxHeight - height - boxWidth * liftRatio) / 2, width, height);
-      });
+        let sourceUrl, original;
+        try {
+          if (asset?.source) {
+            sourceUrl = URL.createObjectURL(asset.source);
+            original = artwork(sourceUrl);
+            try { await original.decode(); } catch { original = null; }
+          }
+          const source = original ?? image;
+          // The on-screen preview uses an image padded to a square. Draw the
+          // original directly within that same square for the review export.
+          const fitWidth = asset ? Math.min(artWidth, artHeight) : artWidth;
+          const fitHeight = asset ? fitWidth : artHeight;
+          const scale = Math.min(fitWidth / source.naturalWidth, fitHeight / source.naturalHeight);
+          const width = source.naturalWidth * scale;
+          const height = source.naturalHeight * scale;
+          context.drawImage(source, x + (boxWidth - width) / 2,
+            y + (boxHeight - height - boxWidth * liftRatio) / 2, width, height);
+        } finally {
+          original?.removeAttribute('src');
+          if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+        }
+      }
       const blob = await window.canvasToLosslessWebP(canvas);
       const name = largeMedals ? 'medal-page' : mode === 'gift' ? 'gift-tray' : 'profile';
-      downloadBlob(blob, `${project === 'hapi' ? 'hapi-' : ''}${name}-review-${screen.width}x${screen.height}.webp`);
+      downloadBlob(blob, `${project === 'hapi' ? 'hapi-' : ''}${name}-review-${canvas.width}x${canvas.height}.webp`);
       notice = {key: 'reviewDownloaded'};
       window.Hub?.record('gift', 'generated');
       window.Hub?.record('gift', 'download');

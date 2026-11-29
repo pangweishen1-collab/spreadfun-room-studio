@@ -17,7 +17,7 @@ let sourceLoads=0;get('#vapSourceVideo').load=()=>{sourceLoads++;videoFrameCallb
 const presentFrame=id=>{const callback=videoFrameCallbacks.get(id);assert.equal(typeof callback,'function');videoFrameCallbacks.delete(id);callback(0,{})};
 const templateMarkup=fs.readFileSync(path.join(__dirname,'../vap-tool.html'),'utf8');
 assert.match(templateMarkup, /<input id="vapFps"[^>]*value="24"[^>]*\breadonly>/);
-assert.match(templateMarkup, /<input id="vapCrf"[^>]*min="0"[^>]*max="51"[^>]*step="1"[^>]*value="28"/);
+assert.match(templateMarkup, /<input id="vapCrf"[^>]*min="0"[^>]*max="51"[^>]*step="1"[^>]*value="25"/);
 get('#vapVerticalMask').open=/\bopen(?:\s|>|=)/.test(templateMarkup.match(/<details\b[^>]*id="vapVerticalMask"[^>]*>/)?.[0]||'');
 const document={hidden:false,activeElement:null,body:element('body'),head:element('head'),querySelector:selector=>get(selector),addEventListener(k,f){documentListeners.set(k,f)},dispatchEvent(event){events.push(event);return true},createElement(tag){
   const node=element(tag);
@@ -84,8 +84,8 @@ function result(){return {blob:new Blob(['packed-vap'],{type:'video/mp4'}),confi
   assert.equal(get('#vapPlay').textContent,'');assert.equal(get('#vapPlay').getAttribute('aria-label'),'播放');assert.equal(get('#vapPlay').title,'播放');assert.equal(get('#vapPlay').getAttribute('aria-pressed'),'false');
   let pickerOpens=0,stopped=0;const originalInputClick=get('#vapInput').click;get('#vapInput').click=()=>{pickerOpens++};get('#vapStage').fire('click');get('#vapUpload').fire('click',{stopPropagation(){stopped++}});assert.equal(pickerOpens,2);assert.equal(stopped,1,'the upload button stops bubbling into the whole upload surface');get('#vapInput').click=originalInputClick;
   assert.equal(get('#vapConvert').disabled,true);assert.equal(get('#vapEmpty').hidden,false);assert.equal(root.dataset.state,'idle');assert.equal(api.options().alphaScale,.5);assert.equal(api.state.verticalMask.enabled,true,'default fades are live without an apply step');assert.equal(get('#vapMaskEnabled').checked,true);assert.equal(get('#vapVerticalMask').open,true,'the gradient controls are open before upload');assert.equal(api.options().verticalMask.topEnd,.15);
-  assert.equal(get('#vapCrf').value,'28');
-  assert.equal(api.options().crf,28);
+  assert.equal(get('#vapCrf').value,'25');
+  assert.equal(api.options().crf,25);
   assert.equal(get('#vapCrfRecommendation').hidden,true);
   assert.equal(api.options().videoCodec,'avc');
   assert.equal(api.options({preview:true}).crf,undefined);
@@ -598,14 +598,14 @@ get('#vapVerticalMask').open=/\bopen(?:\s|>|=)/.test(templateMarkup.match(/<deta
   {
     vm.runInContext(source,sandbox);
     const settings=sandbox.window.test;
-    assert.equal(settings.options().crf,28);
+    assert.equal(settings.options().crf,25);
     assert.equal(settings.options().recommendedBytes,undefined);
     assert.equal(get('#vapCrfRecommendation').hidden,true);
     const prewarmBeforeUpload=prewarmCalls;
     inspectFailure=true;
     await settings.loadFiles([file({name:'failed.mp4'})]);inspectFailure=false;
     assert.equal(prewarmCalls,prewarmBeforeUpload,'a failed import does not start encoder downloads');
-    assert.equal(settings.options().crf,28,'failed import does not apply the recommendation');
+    assert.equal(settings.options().crf,25,'failed import preserves the selected CRF');
     assert.equal(get('#vapCrfRecommendation').hidden,true);
     prewarmFailure=true;
     await settings.loadFiles([file({name:'export-settings.mp4',duration:5.03,videoDuration:5+1e-8})]);await flush();
@@ -704,7 +704,7 @@ get('#vapVerticalMask').open=/\bopen(?:\s|>|=)/.test(templateMarkup.match(/<deta
     const edited=sandbox.window.test;
     get('#vapCodec').value='avc';get('#vapCodec').fire('change');
     await edited.loadFiles([file({name:'manual-first.mp4'})]);await flush();
-    assert.equal(edited.options().crf,28,'edits before upload prevent an automatic recommendation');
+    assert.equal(edited.options().crf,25,'codec edits before upload preserve the selected CRF');
     assert.equal(edited.options().videoCodec,'avc');
     assert.equal(get('#vapCrfRecommendation').hidden,true);
     vm.runInContext(source,sandbox);
@@ -779,6 +779,31 @@ get('#vapVerticalMask').open=/\bopen(?:\s|>|=)/.test(templateMarkup.match(/<deta
     const geometry=()=>{const {width,height,alphaScale}=importer.options();return [width,height,alphaScale]};
     await importer.loadFiles([packed]);assert.deepEqual(geometry(),[720,1560,.5],'paired-plane imports use the fixed output profile');
     await importer.loadFiles([file()]);assert.deepEqual(geometry(),[720,1560,.5],'ordinary video uses the same output profile');
+  }
+  {
+    let batchApi,queued;
+    sandbox.window.VapBatch={create(api){
+      batchApi=api;
+      return {isOpen:()=>false,add:files=>{queued=files},localize(){}};
+    }};
+    vm.runInContext(source,sandbox);
+    const importer=sandbox.window.test,first=file({name:'first.mp4'}),second=file({name:'second.mp4'});
+    await importer.loadFiles([first]);
+    await importer.loadFiles([first,second]);
+    assert.deepEqual(Array.from(queued),[first,second]);
+    assert.equal(importer.state.file,first,'a batch cannot replace the single-video editor source');
+    const profile=batchApi.profile(),shared={enabled:true,topStart:.05,topEnd:.2,bottomStart:.8,bottomEnd:.95};
+    const {file:current,meta,sourceKind,detectedMethod}=importer.state;
+    const clip={file:current,meta,sourceKind,detectedMethod,videoOffsetY:.15,resources:[]};
+    const firstOptions=batchApi.options(clip,profile,shared,false);
+    const secondOptions=batchApi.options({...clip,file:second,videoOffsetY:-.3},profile,shared,false);
+    assert.equal(firstOptions.videoOffsetY,.15);assert.equal(secondOptions.videoOffsetY,-.3);
+    assert.deepEqual({...firstOptions.verticalMask},shared);
+    assert.deepEqual({...secondOptions.verticalMask},shared);
+    assert.notEqual(firstOptions.verticalMask,secondOptions.verticalMask);
+    assert.equal(batchApi.options(clip,{...profile,room:true},shared,false).verticalMask.enabled,false);
+    assert.notEqual(importer.state.verticalMask.topEnd,shared.topEnd,'batch adjustments leave the single-video mask alone');
+    delete sandbox.window.VapBatch;
   }
   assert.equal(stats.filter(x=>x[1]==='generated').length,events.filter(x=>x.type==='vap:result').length,'only validated and committed MP4 results count, never previews, cancelled or invalid results');assert.equal(stats.filter(x=>x[1]==='download').length,downloads.length,'MP4, JSON and ZIP actions count once; packaging never counts as generation');
   assert.equal(rememberedExports.length,events.filter(x=>x.type==='vap:result').length,'only an accepted export is registered for safe native re-import; failed/cancelled/stale candidates never become identity');assert.equal(rememberedExports.at(-1),events.filter(x=>x.type==='vap:result').at(-1).detail.config,'the exact committed config is registered rather than guessed from tags');

@@ -80,6 +80,7 @@ body{min-width:320px}
   <link rel="stylesheet" href="profile-preview.css?v=20261117-upload-spinner">
   <link rel="stylesheet" href="token/workspace.css?v=20261123-replace">
   <link rel="stylesheet" href="vap-resources.css?v=20261101-field-labels1">
+  <link rel="stylesheet" href="vap-batch.css?v=batch-3">
   <link rel="stylesheet" href="vap-tool.css?v=20261124-output-modes">
   <link rel="stylesheet" href="vap-review.css?v=20261118-review-screen">
   <link rel="stylesheet" href="webp-settings.css?v=20261101-field-labels1">
@@ -540,7 +541,7 @@ body{min-width:320px}
       <button id="vapReviewTab" type="button" role="tab" aria-selected="false" aria-controls="vapReviewPanel" tabindex="-1" data-review-text="reviewTab">预览功能</button>
     </div>
     <section id="vapConvertPanel" role="tabpanel" aria-labelledby="vapConvertTab">
-    <div class="intro tool-intro vap-intro"><h1 id="vapTitle" data-vap-i18n="title">VAP 转换工具</h1><button class="vap-help" id="vapHelp" type="button" data-vap-i18n="help">使用说明</button><a class="vap-help vap-inspect-link" href="vap-inspect.html?v=20261111-upload-progress" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="m8 7 5 3-5 3Z"/></svg><span data-vap-i18n="inspectVap">查看 VAP 成品</span></a></div>
+    <div class="intro tool-intro vap-intro"><h1 id="vapTitle" data-vap-i18n="title">VAP 转换工具</h1><button class="vap-help" id="vapHelp" type="button" data-vap-i18n="help">使用说明</button><button class="vap-help" id="vapBatchOpen" type="button" aria-haspopup="dialog" hidden>批量处理</button><a class="vap-help vap-inspect-link" href="vap-inspect.html?v=20261111-upload-progress" target="_blank" rel="noopener"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="m8 7 5 3-5 3Z"/></svg><span data-vap-i18n="inspectVap">查看 VAP 成品</span></a></div>
     <div class="vap-workspace">
       <section class="card vap-card" aria-labelledby="vapOutputModeTabs">
         <div class="vap-card-heading vap-preview-heading">
@@ -555,7 +556,7 @@ body{min-width:320px}
 
         <div class="vap-preview-comparison" id="vapComparison" role="tabpanel" aria-labelledby="vapOutputGift">
         <div class="vap-stage ft-upload-zone upload-ready" id="vapStage" tabindex="-1" data-background="room" data-feedback-stage role="group" aria-label="视频预览">
-          <div class="vap-empty" id="vapEmpty"><img class="tool-empty-art" src="design-system/assets/feedback/empty-upload.svg" width="120" height="90" alt=""><strong data-vap-i18n="uploadTitle">点击、拖入或粘贴 MP4 / 序列帧</strong><span data-vap-i18n="uploadHint">MP4 200 MB 内 · 序列帧（图片或 ZIP）500 MB 内 · 本机处理</span><span class="upload-paste-hint" data-vap-i18n="pasteHint">支持复制粘贴，按 ⌘V / Ctrl+V 上传</span><button id="vapUpload" class="vap-button vap-primary ft-motion-sheen" type="button" data-vap-i18n="upload">上传文件</button></div>
+          <div class="vap-empty" id="vapEmpty"><img class="tool-empty-art" src="design-system/assets/feedback/empty-upload.svg" width="120" height="90" alt=""><strong data-vap-i18n="uploadTitle">点击、拖入或粘贴 MP4 / 序列帧</strong><span data-vap-i18n="uploadHint">MP4 200 MB 内 · 序列帧（图片或 ZIP）500 MB 内 · 本机处理</span><span class="upload-paste-hint" data-vap-i18n="pasteHint">支持复制粘贴，按 ⌘V / Ctrl+V 上传</span><div class="vap-upload-actions"><button id="vapUpload" class="vap-button vap-primary ft-motion-sheen" type="button" data-vap-i18n="upload">上传文件</button><button id="vapBatchOpenEmpty" class="vap-button vap-secondary" type="button" aria-haspopup="dialog">批量处理</button></div></div>
           <video id="vapSourceVideo" playsinline preload="auto" muted hidden></video>
           <canvas id="vapPreviewCanvas" width="400" height="400" role="img" aria-label="透明效果预览" hidden></canvas>
           <div id="vapMaskOverlay" class="vap-mask-overlay" role="group" aria-label="上下渐变辅助线" hidden>
@@ -627,7 +628,7 @@ body{min-width:320px}
 
         <div class="vap-two-fields vap-separator">
           <label><span data-vap-i18n="fps">输出帧率 FPS</span><input id="vapFps" type="number" value="24" readonly></label>
-          <label><span data-vap-i18n="crf">CRF 画质</span><input id="vapCrf" type="number" min="0" max="51" step="1" value="28" inputmode="numeric" required aria-describedby="vapCrfHint"></label>
+          <label><span data-vap-i18n="crf">CRF 画质</span><input id="vapCrf" type="number" min="0" max="51" step="1" value="25" inputmode="numeric" required aria-describedby="vapCrfHint"></label>
           <label><span data-vap-i18n="alphaResolution">Alpha 分辨率</span><span class="ft-select"><select id="vapAlpha" aria-describedby="vapAlphaHint"><option value="0.5" selected>0.5</option><option value="1">1.0</option></select><svg class="ft-select-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg></span></label>
           <label><span data-vap-i18n="videoCodec">视频编码</span><span class="ft-select"><select id="vapCodec"><option value="avc" selected>H.264</option><option value="hevc">H.265</option></select><svg class="ft-select-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg></span></label>
         </div>
@@ -651,6 +652,42 @@ body{min-width:320px}
     <input id="vapInput" type="file" accept="video/mp4,image/png,image/webp,image/jpeg,application/zip,application/x-zip-compressed,.mp4,.png,.webp,.jpg,.jpeg,.zip" multiple hidden>
     <input id="vapSequenceInput" type="file" accept="video/mp4,image/png,image/webp,image/jpeg,application/zip,application/x-zip-compressed,.mp4,.png,.webp,.jpg,.jpeg,.zip" multiple hidden>
     <input id="vapMaskInput" type="file" accept="image/png,image/jpeg,image/webp,video/mp4,.png,.jpg,.jpeg,.webp,.mp4" hidden>
+    <input id="vapBatchInput" type="file" accept="video/mp4,.mp4" multiple hidden>
+    <dialog class="vap-batch" id="vapBatchDialog" aria-labelledby="vapBatchTitle">
+      <header class="vap-batch-heading">
+        <div><h2 id="vapBatchTitle" data-vap-batch-text="title">批量调整 VAP</h2><p id="vapBatchSpecs" class="vap-hint"></p></div>
+        <button type="button" class="vap-button vap-secondary" id="vapBatchClose" data-vap-batch-text="close">关闭</button>
+      </header>
+      <div class="vap-batch-body">
+        <section class="vap-batch-queue" aria-labelledby="vapBatchQueueTitle">
+          <div class="vap-batch-queue-head"><h3 id="vapBatchQueueTitle" data-vap-batch-text="queue">视频队列</h3><button id="vapBatchAdd" type="button" class="vap-button vap-secondary" data-vap-batch-text="add">继续添加</button></div>
+          <ul id="vapBatchFiles" class="vap-batch-files"></ul>
+        </section>
+        <section class="vap-batch-stage" aria-labelledby="vapBatchCurrent">
+          <h3 id="vapBatchCurrent"></h3>
+          <div class="vap-batch-frame" id="vapBatchFrame">
+            <canvas id="vapBatchCanvas" width="270" height="585" tabindex="0" role="img" aria-label="视频位置预览"></canvas>
+            <div id="vapBatchGuides" class="vap-mask-overlay" hidden></div>
+            <div id="vapBatchPreviewStatus" class="vap-batch-preview-status" role="status" hidden></div>
+          </div>
+          <label class="vap-batch-seek"><span data-vap-batch-text="time">预览时间</span><input id="vapBatchTime" type="range" min="0" max="0" step=".01" value="0" disabled><output id="vapBatchTimeValue">0.00 s</output></label>
+        </section>
+        <section class="vap-batch-controls" aria-labelledby="vapBatchPlacementTitle">
+          <h3 id="vapBatchPlacementTitle" data-vap-batch-text="position">视频位置</h3>
+          <label class="vap-batch-offset"><span data-vap-batch-text="offset">上下位置</span><input id="vapBatchOffset" type="range" min="-100" max="100" step=".1" value="0"><output id="vapBatchOffsetValue">0%</output></label>
+          <button id="vapBatchApplyOffset" type="button" class="vap-button vap-secondary" data-vap-batch-text="applyPosition">同步位置到全部</button>
+          <fieldset id="vapBatchMask" class="vap-batch-mask">
+            <legend data-vap-batch-text="mask">共用遮罩</legend>
+            <label class="vap-switch-row"><span data-vap-batch-text="enable">启用上下渐变</span><input id="vapBatchMaskEnabled" class="vap-switch" role="switch" type="checkbox"></label>
+            <div id="vapBatchMaskFields" class="vap-batch-mask-fields"></div>
+          </fieldset>
+        </section>
+      </div>
+      <footer class="vap-batch-footer">
+        <div><p class="vap-hint" id="vapBatchStatus" role="status" aria-live="polite"></p><progress id="vapBatchProgress" max="1" value="0" aria-labelledby="vapBatchStatus" hidden></progress></div>
+        <div class="vap-batch-actions"><button id="vapBatchCancel" type="button" class="vap-button vap-secondary" data-vap-batch-text="cancel" hidden>取消转换</button><button id="vapBatchZip" type="button" class="vap-button vap-secondary" data-vap-batch-text="download" hidden>下载已完成 ZIP</button><button id="vapBatchConvert" type="button" class="vap-button vap-primary" data-vap-batch-text="convert">转换并下载 ZIP</button></div>
+      </footer>
+    </dialog>
     <dialog id="vapHelpDialog" aria-labelledby="vapHelpTitle"><div class="vap-help-head"><h2 id="vapHelpTitle" data-vap-i18n="helpTitle">VAP 转换使用说明</h2><button id="vapHelpClose" class="vap-button vap-secondary" type="button" data-vap-i18n="close">关闭</button></div><ol><li data-vap-i18n="helpOne">直接上传 MP4、同尺寸图片序列或一个 ZIP，自动识别类型；序列按文件名数字排序。</li><li data-vap-i18n="helpTwo">上传后自动识别去背景方式；需要调整时展开高级设置。先检查透明效果和 Alpha，黑白底方式可能影响相近颜色的主体。</li><li data-vap-i18n="helpThree">画面为 720 × 1560，帧率固定为 24 FPS。选择 CRF、Alpha 分辨率和编码后开始转换。</li><li data-vap-i18n="helpFour">下载 VAP 可保留头像和文字标签。点击「查看 VAP 成品」检查播放效果。</li></ol><div class="vap-guide-details"><h3 data-vap-i18n="parameterGuide">参数说明</h3><p class="vap-hint vap-method-hint" id="vapMethodHint"></p><p class="vap-hint" data-vap-i18n="resultPreviewHint">VAP MP4 拼接存储 RGB 与黑白 Alpha；请在本页“透明播放”或 VAP SDK 中查看合成效果。</p><p class="vap-hint" data-vap-i18n="verticalMaskHint">拖动画面中的四条辅助线，或输入百分比。上、下边缘平滑过渡到透明，中间画面保留；辅助线不写入成品。</p><p class="vap-hint" data-vap-i18n="maskLiveHint">遮罩调整实时生效，预览与导出使用当前参数；若已生成成品，修改后需重新转换。</p><p class="vap-hint" data-vap-i18n="giftFadeHint">礼物默认淡入、淡出各 1 秒；设为 0 秒可取消对应一侧的渐变。短片会按比例缩短两端时长，少于 3 帧时保留原画面，避免整段全透明。</p><p id="vapAlphaHint" class="vap-hint" data-vap-i18n="alphaHalfHint">Alpha 0.5 的宽高各减半，1.0 保留完整分辨率。</p><p id="vapVolumeHint" class="vap-hint" data-vap-i18n="volumeHint">本站移动端推荐默认 60%（相对原片约 -4.4 dB），预览与导出同时生效；100% 保持原音量，0% 无声。这是音频增益预设，不是 LUFS 自动响度归一化；实际响度受原片、播放器与设备音量影响，交付前请在目标手机中试听。</p><p class="vap-hint" data-vap-i18n="codecHint">默认 H.264，可手动选择 H.265。原音量 AAC 直接保留。</p></div><p class="vap-hint" data-vap-i18n="privacy">视频与声音仅在本机处理，不上传至服务器。</p></dialog>
     </section>
     <section id="vapReviewPanel" role="tabpanel" aria-labelledby="vapReviewTab" hidden>
@@ -1259,11 +1296,12 @@ const fgReady=load(fg,fgUrl);fgReady.catch(()=>showDownloadNotice('generationErr
   <script src="gift-preview-history.js?v=20261024-matting1"></script>
   <script src="gift-background.js?v=20261111-prewarm1"></script>
   <script src="gift-preview.js?v=20261112-webp-clarity"></script>
-  <script type="module" src="profile-preview.mjs?v=20261117-upload-spinner"></script>
+  <script type="module" src="profile-preview.mjs?v=1080-review"></script>
   <script type="module" src="gift-avatar-preview.mjs?v=20261111-upload-progress"></script>
   <script src="vap-player.js?v=20261111-official-pack"></script>
   <script src="vap-resource-editor.js?v=20261111-upload-progress"></script>
-  <script src="vap-tool.js?v=20261125-issue-snapshot"></script>
+  <script src="vap-batch.js?v=batch-2"></script>
+  <script src="vap-tool.js?v=batch-2"></script>
   <script src="dice-embed.js?v=20261103-dice1"></script>
   <script src="toolkit.js?v=20261111-token1"></script>
   <script src="issue-feedback.js?v=20261125-issue-autofill"></script>
