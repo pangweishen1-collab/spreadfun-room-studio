@@ -1,5 +1,11 @@
 # 更新记录
 
+## 1.27.0 - 2026-11-29
+
+- Add batch VAP conversion with a transparent outline upload button. Adjust each video’s placement and share the gradient mask across the queue, then download the results as a ZIP.
+- Set the live-gift VAP default to CRF 25. The room-background preset uses CRF 30.
+- Export device preview images as 1080-pixel-wide lossless WebP at each template’s original aspect ratio. Composite uploaded artwork from the source image.
+
 ## 1.26.2 - 2026-11-26
 
 - Export green and purple dice and token review videos as 720 × 1600 MP4 at a constant 60 fps for six seconds, with a 12 Mb/s target bitrate. Remove the dice preview video's 1.5 MB limit and the bitrate reduction it triggered.
