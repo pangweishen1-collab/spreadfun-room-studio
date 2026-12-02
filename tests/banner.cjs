@@ -89,7 +89,7 @@ function assertPreviewBackground(value){
     assert.equal(button.tagName,'BUTTON');assert.equal(button.type,'button');
     const logo=button.children[0].children[0];assert.equal(logo.src,`assets/resources/${button.dataset.project}-256.webp`);assert.equal(logo.alt,'');
   }
-  assertSelected('hapi-ludo');assert.match(projectSpecs(),/772\s*×\s*200/);assert.match(projectSpecs(),/684\s*×\s*240/);
+  assertSelected('hapi-ludo');assert.match(projectSpecs(),/640\s*×\s*200/);assert.match(projectSpecs(),/684\s*×\s*240/);
   for(const [id,width] of [['hapi',680],['yari',772],['4fun',680]]){
     await projectButton(id).click();assertSelected(id);assert.match(projectSpecs(),new RegExp(`${width}\\s*×\\s*200`));
     assert.equal(api.state.outputs.length,0);assert.equal(encodes.length,0,'selecting a project before upload does not encode');
@@ -107,8 +107,8 @@ function assertPreviewBackground(value){
   assert.equal(feedback().phase,'success');assert.equal(feedback().message,'2 files ready');assert.equal(get('#bannerUpload').getAttribute('aria-busy'),'false');
   assert.deepEqual(uiStates.slice(feedbackStart).map(state=>state.phase).filter((phase,index,phases)=>index===0||phase!==phases[index-1]),['loading','processing','success']);
   assert.deepEqual(reveals,[get('#bannerPreviews'),get('#bannerOutputList')],'only committed preview and result surfaces reveal');
-  assert.deepEqual(Array.from(api.state.outputs,o=>[o.kind,o.width,o.height]),[['room',772,200],['game',684,240]]);
-  assert.deepEqual(encodes.map(e=>[e.width,e.height]),[[772,200],[684,240]]);
+  assert.deepEqual(Array.from(api.state.outputs,o=>[o.kind,o.width,o.height]),[['room',640,200],['game',684,240]]);
+  assert.deepEqual(encodes.map(e=>[e.width,e.height]),[[640,200],[684,240]]);
   assert.equal(recorded('generated'),2,'one successful upload produces two countable files');assert.equal(recorded('download'),0);
   assert.equal(get('#bannerResolutionNote').classList.contains('hidden'),true,'a sufficiently large original needs no enlargement warning');
   assert.equal(get('#bannerResolutionNote').textContent,'');
@@ -161,15 +161,15 @@ function assertPreviewBackground(value){
   assert.equal(api.state.file,replacement);assert.equal(api.state.outputs.length,2);
   assert.equal(recorded('generated'),4,'a successful replacement counts two new files');
   for(const output of firstOutputs)assert.equal(revoked.has(output.url),true,'successful replacement releases old output URLs');
-  assert.equal(get('#bannerResolutionNote').classList.contains('hidden'),false,'an original narrower than 772 px displays the warning');
+  assert.equal(get('#bannerResolutionNote').classList.contains('hidden'),false,'an original narrower than the 645 px game crop displays the warning');
   assert.match(get('#bannerResolutionNote').textContent,/原图较小/);
   sandbox.language='en';sandbox.window.BannerTool.syncLanguage();
   assert.match(get('#bannerResolutionNote').textContent,/needs enlarging/,'the warning follows the selected language');
   assert.equal(recorded('generated'),4,'localizing the resolution warning must not count');
   await api.loadFiles([file('short.png',1000,200)]);
   assert.equal(get('#bannerResolutionNote').classList.contains('hidden'),false,'an original shorter than 201 px displays the warning');
-  await api.loadFiles([file('minimum.png',772,201)]);
-  assert.equal(get('#bannerResolutionNote').classList.contains('hidden'),true,'the exact 772 x 201 minimum hides the warning');
+  await api.loadFiles([file('minimum.png',645,201)]);
+  assert.equal(get('#bannerResolutionNote').classList.contains('hidden'),true,'the exact 645 x 201 minimum hides the warning');
   assert.equal(get('#bannerResolutionNote').textContent,'');
   assert.equal(recorded('generated'),8,'each successful source upload contributes exactly two files');
   const outputLinks=get('#bannerOutputList').children.map(row=>row.children.find(child=>child.download));
@@ -222,7 +222,7 @@ function assertPreviewBackground(value){
   await new Promise(setImmediate);assert.equal(api.state.busy,true);assert.ok(get('#bannerProjectCatalog').children.every(button=>button.disabled),'all project cards lock during generation');
   await api.selectProject(api.projects.find(project=>project.id==='yari'));assertSelected('4fun');
   finish();await switchPending;holdEncode=null;assertSelected('hapi-ludo');assert.equal(api.state.outputs.length,2);assert.equal(get('#bannerGamePreview').classList.contains('hidden'),false);
-  assert.deepEqual(Array.from(api.state.outputs,output=>[output.width,output.height]),[[772,200],[684,240]]);assert.equal(get('#roomBannerCanvas').width,772);
+  assert.deepEqual(Array.from(api.state.outputs,output=>[output.width,output.height]),[[640,200],[684,240]]);assert.equal(get('#roomBannerCanvas').width,640);
   assert.equal(get('#bannerStatus').textContent,'2 files ready');assert.ok(get('#bannerProjectCatalog').children.every(button=>!button.disabled));
   assert.equal(recorded('generated'),beforeFailure+2);assert.equal(revoked.has(fourfunOutput.url),true);
   await api.downloadAll();assert.equal(zips.at(-1).files.length,2);

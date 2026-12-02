@@ -99,11 +99,12 @@
     }
   };
   const projects=[
-    {id:'hapi-ludo',name:'Hapi Ludo',outputs:[{kind:'room',width:772,height:200},{kind:'game',width:684,height:240}]},
+    {id:'hapi-ludo',name:'Hapi Ludo',outputs:[{kind:'room',width:640,height:200},{kind:'game',width:684,height:240}]},
     {id:'hapi',name:'Hapi',outputs:[{kind:'room',width:680,height:200}]},
     {id:'yari',name:'Yari',outputs:[{kind:'room',width:772,height:200}]},
     {id:'4fun',name:'4Fun',outputs:[{kind:'room',width:680,height:200}]}
   ];
+  const gameCrop={width:645,height:201};
   const t=key=>(copy[language]||copy.en)[key];
   const readyText=()=>language==='zh'?t('ready').replace('{count}',state.outputs.length):`${state.outputs.length} ${state.outputs.length===1?'file':'files'} ready`;
   const outputTitle=kind=>t(kind==='room'&&state.project.id!=='hapi-ludo'?'banner':kind);
@@ -130,7 +131,7 @@
     const gc=game.getContext('2d');gc.imageSmoothingEnabled=true;gc.imageSmoothingQuality='high';gc.drawImage(frame,0,0,684,240);
     // The supplied frame has a solid placeholder. Replace only its interior,
     // leaving the original 3px rim over the edges of the 645×201 image crop.
-    gc.save();gc.beginPath();gc.roundRect(22.5,21,639,195,27);gc.clip();drawCover(gc,image,19.5,18,645,201);gc.restore();
+    gc.save();gc.beginPath();gc.roundRect(22.5,21,639,195,27);gc.clip();drawCover(gc,image,19.5,18,gameCrop.width,gameCrop.height);gc.restore();
     return [...renders,{kind:'game',width:684,height:240,canvas:game}];
   }
   function setNotice(key){
@@ -204,9 +205,10 @@
   function updateSourceMetadata(){
     const spec=state.project.outputs[0];
     if(state.image)$('#bannerFileMeta').textContent=`${state.image.naturalWidth} × ${state.image.naturalHeight} px`;
-    const minimumHeight=state.project.outputs.length===2?201:spec.height;
-    const small=!!state.image&&(state.image.naturalWidth<spec.width||state.image.naturalHeight<minimumHeight);
-    $('#bannerResolutionNote').textContent=small?t('smallSource').replace('{width}',spec.width).replace('{height}',minimumHeight):'';$('#bannerResolutionNote').classList.toggle('hidden',!small);
+    const minimumWidth=state.project.outputs.length===2?Math.max(spec.width,gameCrop.width):spec.width;
+    const minimumHeight=state.project.outputs.length===2?Math.max(spec.height,gameCrop.height):spec.height;
+    const small=!!state.image&&(state.image.naturalWidth<minimumWidth||state.image.naturalHeight<minimumHeight);
+    $('#bannerResolutionNote').textContent=small?t('smallSource').replace('{width}',minimumWidth).replace('{height}',minimumHeight):'';$('#bannerResolutionNote').classList.toggle('hidden',!small);
   }
   function prepareProject(project){
     if(project.outputs.length===2&&!templatePending){

@@ -3,6 +3,7 @@
 ## 1.28.0 - 2026-12-02
 
 - Batch process up to 30 Banner images and download all project-specific WebP outputs in one ZIP. Preview sources individually and process eligible encodes in parallel without changing the WebP quality settings.
+- Set the Hapi Ludo room Banner output and preview to 640 × 200 px.
 
 ## 1.27.0 - 2026-11-29
 
