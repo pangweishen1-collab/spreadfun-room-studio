@@ -51,7 +51,7 @@ body{min-width:320px}
 @media(max-width:540px){.topbar{padding:14px 16px;gap:14px}.brand{font-size:16px}.top-actions{width:100%;gap:8px}.language-switch{width:auto;min-width:112px;flex:1;height:40px}.top-actions #examplesButton,.top-actions #contactButton{width:auto;min-width:0;flex:1;font-size:12px;padding:5px 8px}main{padding:22px 16px 32px}.intro{margin-bottom:24px}.intro h1,.intro h1:lang(zh-CN){font-size:28px;letter-spacing:-.5px}.intro .eyebrow{font-size:9px;letter-spacing:1.4px;gap:8px}.intro .eyebrow:before,.intro .eyebrow:after{width:16px}.preview{padding:16px}.preview-head{gap:8px}.stage{height:450px}.upload-empty{padding:16px}.upload-empty strong{font-size:15px}.upload-empty span{display:block;line-height:1.6}.preview-grid{padding:12px;gap:10px}.preview-grid.count-2,.preview-grid.count-3{grid-template-columns:repeat(2,minmax(0,1fr))}.preview-grid.count-1 .batch-preview canvas{height:375px}.preview-grid.count-2 .batch-preview canvas,.preview-grid.count-3 .batch-preview canvas{height:210px}.delete-preview{width:30px;height:30px;line-height:30px}.preview-caption{font-size:11px}.exports{padding:16px}.file-actions button{min-height:36px}.examples-grid{grid-template-columns:1fr}.crop-dialog{padding:18px}.crop-dialog p{line-height:1.6}.crop-actions button{min-height:44px}.crop-control input{min-height:24px}.lifetime-stat{padding:16px}.site-footer{line-height:1.6}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 </style>
-  <link rel="stylesheet" href="toolkit.css?v=20261125-issue-snapshot">
+  <link rel="stylesheet" href="toolkit.css?v=banner-batch-20261125-issue-snapshot">
   <style id="room-batch-layout">
     #roomTool{max-width:none}
     #roomTool .preview{min-height:0}
@@ -881,7 +881,9 @@ body{min-width:320px}
           </div>
         </div>
         <div class="frame-sourcebar hidden" id="bannerSourcebar"><div><strong id="bannerFileName"></strong><span id="bannerFileMeta"></span></div><button type="button" class="tiny" id="bannerReplace" data-banner-i18n="replace" data-feedback-button data-ft-activity>Replace file</button></div>
+        <label class="banner-source-control hidden" id="bannerSourceControl"><span data-banner-i18n="source">Preview image</span><select id="bannerSourceSelect"></select></label>
         <p class="banner-resolution-note hidden" id="bannerResolutionNote" role="status"></p>
+        <details class="banner-batch-errors hidden" id="bannerBatchErrors"><summary id="bannerFailuresTitle"></summary><ul id="bannerFailuresList"></ul></details>
         <p class="tool-notice hidden" id="bannerNotice" role="status" aria-live="polite"></p>
         <p class="local-privacy"><span class="privacy-dot" aria-hidden="true"></span><span data-banner-i18n="privacy">Processed locally. Your files never leave this device.</span></p>
       </section>
@@ -892,10 +894,10 @@ body{min-width:320px}
         <p class="banner-compression" data-banner-i18n="compression">Lossless WebP · Original detail preserved</p>
         <div class="export-empty tool-output-empty" id="bannerOutputEmpty" data-ft-activity><img class="tool-empty-art" data-feedback-art="empty-output" src="design-system/assets/feedback/empty-output.svg" alt="" width="96" height="72"><span class="tool-empty-copy" data-banner-i18n="empty">Upload an image to create both banners</span><div class="tool-pending-visual" aria-hidden="true"><div class="ft-skeleton"></div></div><span class="tool-pending-copy" data-feedback-message aria-hidden="true"></span></div>
         <div class="banner-output-list" id="bannerOutputList"></div>
-        <button type="button" class="batch-download banner-download ft-motion-sheen" id="bannerDownloadAll" disabled data-banner-i18n="downloadAll" aria-busy="false" data-feedback-button data-ft-activity>Download both · ZIP</button>
+        <button type="button" class="batch-download banner-download ft-motion-sheen" id="bannerDownloadAll" disabled data-banner-i18n="downloadAll" aria-busy="false" data-feedback-button data-ft-activity>Download all · ZIP</button>
       </aside>
     </section>
-    <input type="file" id="bannerInput" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+    <input type="file" id="bannerInput" multiple accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
   </main>
 <dialog class="help-dialog ft-motion-dialog" id="bannerHelpDialog" aria-labelledby="bannerHelpTitle" aria-describedby="bannerHelpDescription">
   <div class="help-dialog-head"><h2 id="bannerHelpTitle" data-banner-i18n="helpTitle">Banner usage guide</h2><button type="button" class="dialog-close" id="bannerHelpClose" data-banner-i18n="close">Close</button></div>
@@ -1288,7 +1290,7 @@ const fgReady=load(fg,fgUrl);fgReady.catch(()=>showDownloadNotice('generationErr
   <script src="banner-webp.js?v=20261112-webp-clarity"></script>
   <script src="webp-settings.js?v=20261030-webp2"></script>
   <script src="project-selector.js?v=20261120-defer-images"></script>
-  <script src="banner.js?v=20261113-hapi-680"></script>
+  <script src="banner.js?v=20261202-batch"></script>
   <script src="hub.js?v=20261125-issue-feedback"></script>
   <script src="market-icon-png.js?v=20261024-resources-nav1"></script>
   <script src="resource-library.js?v=20261030-webp2"></script>

@@ -116,7 +116,15 @@ body{padding-bottom:var(--tool-footer-height)}
 .banner-canvas-wrap canvas{display:block;width:auto;max-width:100%;height:auto;margin-inline:auto}
 .banner-export .banner-compression{margin:8px 0 18px;font-size:12px;color:var(--tool-muted)}
 .banner-resolution-note{margin:12px 0 0;padding:10px 12px;border-radius:9px;background:#fff7e8;color:#83551c;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+.banner-source-control{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--tool-heading)}
+.banner-source-control select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--tool-surface);color:inherit;font:inherit}
+.banner-source-control select:focus-visible{outline:2px solid var(--tool-focus);outline-offset:2px}
+.banner-batch-errors{margin-top:12px;font-size:13px;color:var(--tool-muted);overflow-wrap:anywhere}
+.banner-batch-errors summary{cursor:pointer;font-weight:600}
+.banner-batch-errors ul{margin:8px 0 0;padding-inline-start:20px}
 .banner-output-list{display:grid;gap:10px}
+.banner-output-batch{max-height:min(58vh,540px);overflow-y:auto;padding:3px;scrollbar-gutter:stable}
+.banner-output-batch strong{overflow-wrap:anywhere}
 .banner-output{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tool-surface)}
 .banner-output>div{min-width:0}
 .banner-output strong{display:block;font-size:13px;font-weight:600}
