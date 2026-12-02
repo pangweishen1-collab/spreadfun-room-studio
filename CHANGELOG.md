@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.28.0 - 2026-12-02
+
+- Batch process up to 30 Banner images and download all project-specific WebP outputs in one ZIP. Preview sources individually and process eligible encodes in parallel without changing the WebP quality settings.
+
 ## 1.27.0 - 2026-11-29
 
 - Add batch VAP conversion with a transparent outline upload button. Adjust each video’s placement and share the gradient mask across the queue, then download the results as a ZIP.
