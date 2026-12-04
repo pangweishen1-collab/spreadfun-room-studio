@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.29.0 - 2026-12-04
+
+- Add Yari vehicle, medal and gift previews using the supplied backgrounds. The large medal placement area is 380 × 380 px in the device image.
+- Add project selection in the avatar room preview. The Yari room has nine seats with separate material placements, and accepts PNG, JPEG and static WebP photos.
+
 ## 1.28.0 - 2026-12-02
 
 - Batch process up to 30 Banner images and download all project-specific WebP outputs in one ZIP. Preview sources individually and process eligible encodes in parallel without changing the WebP quality settings.
