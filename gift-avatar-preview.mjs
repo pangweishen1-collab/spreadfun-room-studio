@@ -1,10 +1,12 @@
 import {bindPreviewSlotDrag} from './preview-slot-drag.mjs?v=20261111-profile1';
-import {GIFT_AVATAR_SEATS, prepareGiftAvatar, prepareGiftAvatarFrame} from './gift-avatar-image.mjs?v=20261111-seat-layout20';
+import {GIFT_AVATAR_SEATS, prepareGiftAvatar, prepareGiftAvatarFrame} from './gift-avatar-image.mjs?v=20261204-yari';
 
 const copy = {
   zh: {
     previewTab: '预览效果',
     heading: '麦位预览',
+    projects: '选择项目',
+    pending: '模板待提供',
     controlsTitle: '头像素材',
     spec: 'ZIP 导出 240 × 240 静态 WebP，SVGA 取当前帧。',
     modeLabel: '素材类型',
@@ -33,7 +35,7 @@ const copy = {
     frameMoved: '已移动头像框。',
     framesSwapped: '已互换头像框。',
     invalid: (name, reason) => `${name}：${reason}`,
-    type: '请选择静态 WebP 图片。',
+    type: '请选择 PNG、JPG 或静态 WebP 头像。',
     frameType: '请选择 SVGA、透明 PNG 或静态 WebP 头像框。',
     animated: '请上传静态图片。',
     size: '图片过大，请缩小后重试。',
@@ -49,6 +51,8 @@ const copy = {
   en: {
     previewTab: 'Preview',
     heading: 'Room seat preview',
+    projects: 'Choose project',
+    pending: 'Template pending',
     controlsTitle: 'Avatar files',
     spec: 'ZIP exports 240 × 240 static WebP, using the current frame of each SVGA.',
     modeLabel: 'Asset type',
@@ -77,7 +81,7 @@ const copy = {
     frameMoved: 'Avatar frame moved.',
     framesSwapped: 'Avatar frames swapped.',
     invalid: (name, reason) => `${name}: ${reason}`,
-    type: 'Choose a static WebP image.',
+    type: 'Choose a PNG, JPG or static WebP avatar.',
     frameType: 'Choose an SVGA, PNG or static WebP avatar frame.',
     animated: 'Choose a static image.',
     size: 'The image is too large. Resize it and try again.',
@@ -105,10 +109,24 @@ const status = byId('giftAvatarStatus');
 const batchInput = byId('giftAvatarFiles');
 const singleInput = byId('giftAvatarSingle');
 const overlay = byId('giftAvatarSeats');
-const assets = {
-  photo: Array(GIFT_AVATAR_SEATS.length).fill(null),
-  frame: Array(GIFT_AVATAR_SEATS.length).fill(null)
-};
+const catalog = byId('giftAvatarProjects');
+const workspace = preview.querySelector('.gift-avatar-workspace');
+const projects = [
+  {id: 'hapi-ludo', name: 'Hapi Ludo', width: 720, height: 1560, seats: GIFT_AVATAR_SEATS,
+    background: 'assets/gift-avatar-room.webp?v=20261111-seat-layout20'},
+  {id: 'hapi', name: 'Hapi'},
+  {id: 'yari', name: 'Yari', width: 720, height: 1560, background: 'assets/yari-avatar-room.webp',
+    seats: [{x: 360, y: 257, size: 106}, ...[466, 675].flatMap(y =>
+      [95, 271, 448, 625].map(x => ({x, y, size: 106})))]},
+  {id: '4fun', name: '4Fun'}
+];
+const projectAssets = new Map(projects.filter(project => project.seats).map(project => [project.id, {
+  photo: Array(project.seats.length).fill(null),
+  frame: Array(project.seats.length).fill(null)
+}]));
+let selected;
+let scene;
+let assets;
 const labels = avatarTool.querySelectorAll('[data-gift-avatar-text]');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const visibleSeats = new Set();
@@ -120,14 +138,17 @@ let dragTarget = null;
 let notice = null;
 let reviewJob = null;
 
-const seats = GIFT_AVATAR_SEATS.map(({x, y, size}, index) => {
+const seats = [];
+
+function createSeat({x, y, size}, index) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'gift-avatar-seat';
   button.dataset.seatIndex = String(index);
-  button.style.setProperty('--seat-x', `${x / 720 * 100}%`);
-  button.style.setProperty('--seat-y', `${y / 1560 * 100}%`);
-  button.style.setProperty('--seat-size', `${size / 720 * 100}%`);
+  button.style.setProperty('--seat-x', `${x / scene.width * 100}%`);
+  button.style.setProperty('--seat-y', `${y / scene.height * 100}%`);
+  button.style.setProperty('--seat-size', `${size / scene.width * 100}%`);
+  button.style.setProperty('--seat-size-ratio', size / scene.width);
   const replaceCue = document.createElement('span');
   replaceCue.className = 'gift-avatar-replace-cue';
   replaceCue.setAttribute('aria-hidden', 'true');
@@ -139,9 +160,13 @@ const seats = GIFT_AVATAR_SEATS.map(({x, y, size}, index) => {
   });
   button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') hoveredSeat = index; });
   button.addEventListener('pointerleave', () => { if (hoveredSeat === index) hoveredSeat = null; });
+  for (const layer of Object.values(assets)) {
+    if (layer[index]) button.append(layer[index].element);
+  }
+  button.classList.toggle('has-frame', Boolean(assets.frame[index]));
   overlay.append(button);
   return button;
-});
+}
 
 const currentCopy = () => copy[document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'];
 const hasSvga = () => assets.frame.some(asset => asset?.animation);
@@ -150,6 +175,11 @@ function sync() {
   const strings = currentCopy();
   for (const label of labels) {
     if (label !== reviewDownload) label.textContent = strings[label.dataset.giftAvatarText];
+  }
+  catalog.setAttribute('aria-label', strings.projects);
+  for (const button of catalog.children) {
+    button.disabled = busy;
+    button.setAttribute('aria-pressed', String(button.dataset.project === selected.id));
   }
   const replaced = assets[mode].filter(Boolean).length;
   count.textContent = `${replaced} / ${seats.length}`;
@@ -163,7 +193,7 @@ function sync() {
     button.disabled = busy;
     button.setAttribute('aria-pressed', String(mode === key));
   }
-  batchInput.accept = singleInput.accept = mode === 'frame' ? 'image/png,image/webp,.png,.webp,.svga' : 'image/webp,.webp';
+  batchInput.accept = singleInput.accept = mode === 'frame' ? 'image/png,image/webp,.png,.webp,.svga' : 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
   overlay.setAttribute('aria-busy', String(busy));
   seats.forEach((seat, index) => {
     seat.disabled = busy;
@@ -224,7 +254,7 @@ function replaceSeat(index, asset, type) {
 }
 
 async function loadFiles(files, targetSeat, trigger) {
-  if (busy || !files.length) return;
+  if (busy || !selected.seats || !files.length) return;
   if (files.length > seats.length) {
     notice = {key: 'tooMany', count: seats.length, tone: 'error'};
     sync();
@@ -347,8 +377,8 @@ function clearDragTarget() {
 preview.addEventListener('dragover', event => {
   if (!Array.from(event.dataTransfer?.types || []).includes('Files')) return;
   event.preventDefault();
-  event.dataTransfer.dropEffect = busy ? 'none' : 'copy';
-  if (busy) return;
+  event.dataTransfer.dropEffect = busy || !selected.seats ? 'none' : 'copy';
+  if (busy || !selected.seats) return;
   const target = seatIndex(event.target);
   if (target !== dragTarget) clearDragTarget();
   preview.dataset.dragging = 'true';
@@ -368,13 +398,13 @@ preview.addEventListener('drop', event => {
 window.addEventListener('blur', clearDragTarget);
 window.UploadPaste?.register({
   zone: preview,
-  isActive: () => location.hash === '#avatar-frames' && !preview.hidden,
+  isActive: () => Boolean(selected.seats) && location.hash === '#avatar-frames' && !preview.hidden,
   isBusy: () => busy,
   onFiles: files => loadTransferredFiles(files, seatIndex(document.activeElement) ?? hoveredSeat)
 });
 
 function syncPlayback() {
-  const active = !preview.hidden && location.hash === '#avatar-frames' && !document.hidden && !reducedMotion.matches;
+  const active = selected.seats && !preview.hidden && location.hash === '#avatar-frames' && !document.hidden && !reducedMotion.matches;
   if (!active) {
     hoveredSeat = null;
     clearDragTarget();
@@ -390,12 +420,41 @@ function syncPlayback() {
 const seatVisibility = new IntersectionObserver(entries => {
   for (const {target, isIntersecting} of entries) {
     const index = Number(target.dataset.seatIndex);
+    if (seats[index] !== target) continue;
     if (isIntersecting) visibleSeats.add(index);
     else visibleSeats.delete(index);
   }
   syncPlayback();
 });
-seats.forEach(seat => seatVisibility.observe(seat));
+function selectProject(project) {
+  if (busy || selected === project) return;
+  frameDrag.cancel();
+  clearDragTarget();
+  pickedSeat = hoveredSeat = null;
+  notice = null;
+  selected = project;
+  workspace.hidden = !project.seats;
+  byId('giftAvatarPending').hidden = Boolean(project.seats);
+  byId('giftAvatarPendingName').textContent = project.name;
+  if (project.seats && scene !== project) {
+    if (assets) assets.frame.forEach(asset => asset?.animation?.pause());
+    seatVisibility.disconnect();
+    visibleSeats.clear();
+    overlay.replaceChildren();
+    scene = project;
+    assets = projectAssets.get(project.id);
+    if (room.getAttribute('src') !== project.background) room.src = project.background;
+    room.width = project.width;
+    room.height = project.height;
+    room.parentElement.style.aspectRatio = `${project.width}/${project.height}`;
+    seats.splice(0, seats.length, ...project.seats.map(createSeat));
+    seats.forEach(seat => seatVisibility.observe(seat));
+  }
+  sync();
+  syncPlayback();
+}
+window.ProjectSelector.render(catalog, projects, {onSelect: selectProject, selectedId: projects[0].id});
+selectProject(projects[0]);
 new MutationObserver(syncPlayback).observe(preview, {attributes: true, attributeFilter: ['hidden']});
 window.addEventListener('hashchange', syncPlayback);
 document.addEventListener('visibilitychange', syncPlayback);
@@ -448,7 +507,7 @@ download.addEventListener('click', async () => {
       }
     }
     const blob = await zip.generateAsync({type: 'blob', compression: 'STORE'});
-    downloadFile(blob, 'gift-room-avatars-240x240.zip');
+    downloadFile(blob, `${scene.id === 'hapi-ludo' ? '' : scene.id + '-'}gift-room-avatars-240x240.zip`);
     notice = {key: 'downloaded', count: packed};
     window.Hub?.record('avatar', 'download');
   } catch {
@@ -465,7 +524,7 @@ function drawReviewBase(ctx, {plate, rim, rimWidth, frameScale}) {
   ctx.imageSmoothingQuality = 'high';
   ctx.lineWidth = rimWidth;
   ctx.strokeStyle = rim;
-  GIFT_AVATAR_SEATS.forEach(({x, y, size}, index) => {
+  scene.seats.forEach(({x, y, size}, index) => {
     const radius = size / 2;
     const avatar = assets.photo[index];
     if (avatar) {
@@ -513,7 +572,7 @@ reviewDownload.addEventListener('click', async () => {
       rimWidth: Number(style.getPropertyValue('--gift-avatar-frame-size')),
       frameScale
     });
-    const filename = `gift-room-review-${base.width}x${base.height}`;
+    const filename = `${scene.id === 'hapi-ludo' ? '' : scene.id + '-'}gift-room-review-${base.width}x${base.height}`;
     if (video) {
       const {encodeAvatarReviewVideo} = await import('./gift-avatar-review-video.mjs?v=20261111-seat-review-hd30');
       output = document.createElement('canvas');
@@ -523,7 +582,7 @@ reviewDownload.addEventListener('click', async () => {
       ctx.imageSmoothingQuality = 'high';
       const animatedFrames = assets.frame.flatMap((frame, index) => {
         if (!frame?.animation) return [];
-        const {x, y, size} = GIFT_AVATAR_SEATS[index];
+        const {x, y, size} = scene.seats[index];
         const diameter = size * frameScale;
         return [{animation: frame.animation, x: x - diameter / 2, y: y - diameter / 2, diameter}];
       });
@@ -567,7 +626,7 @@ new MutationObserver(sync).observe(document.documentElement, {attributes: true, 
 window.addEventListener('pagehide', event => {
   frameDrag.cancel();
   reviewJob?.abort();
-  for (const asset of Object.values(assets).flat()) {
+  for (const stored of projectAssets.values()) for (const asset of Object.values(stored).flat()) {
     if (!asset) continue;
     if (event.persisted) asset.animation?.pause();
     else disposeAsset(asset);

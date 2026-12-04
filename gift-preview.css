@@ -134,6 +134,7 @@
   border-radius:16px;
   background:#f1f4f8;
 }
+#giftAvatarPreview .gift-avatar-workspace[hidden] {display:none}
 #giftAvatarPreview .gift-avatar-stage {
   --gift-avatar-plate:#102b40;
   --gift-avatar-frame:#d9eeff69;
@@ -161,7 +162,7 @@
   pointer-events:none;
 }
 #giftAvatarPreview .gift-avatar-seat {
-  --gift-avatar-portrait:calc(100cqw * 92 / 720);
+  --gift-avatar-portrait:calc(100cqw * var(--seat-size-ratio,.12777778));
   --gift-avatar-overlay-size:calc(var(--gift-avatar-portrait) * var(--gift-avatar-frame-scale));
   position:absolute;
   left:var(--seat-x);

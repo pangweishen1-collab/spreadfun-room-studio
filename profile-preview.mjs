@@ -61,7 +61,7 @@ const workspaces = root.querySelectorAll('.profile-workspace');
 const projects = [
   {id: 'hapi-ludo', name: 'Hapi Ludo'},
   {id: 'hapi', name: 'Hapi'},
-  {id: 'yari', name: 'Yari', pending: true},
+  {id: 'yari', name: 'Yari'},
   {id: '4fun', name: '4Fun', pending: true}
 ];
 const placements = Object.fromEntries(projects.filter(project => !project.pending).map(({id}) => [id, new Map()]));
@@ -132,6 +132,10 @@ function mountPreview(device, prefix, scenes) {
     button.dataset.viewIndex = String(index);
     button.dataset.type = slot.kind;
     if (size) button.dataset.size = size;
+    if (project === 'yari') {
+      if (size === 'smallMedal') button.dataset.coverMarker = 'true';
+      else button.dataset.emptyCue = 'true';
+    }
     button.style.setProperty('--slot-x', `${x / screen.width * 100}%`);
     button.style.setProperty('--slot-y', `${y / screen.height * 100}%`);
     button.style.setProperty('--slot-w', `${width / screen.width * 100}%`);
@@ -194,6 +198,7 @@ function mountPreview(device, prefix, scenes) {
     exportSize.textContent = strings.outputSize(outputSides[mode]);
     overlay.setAttribute('aria-busy', String(blocked));
     for (const [kind, button] of Object.entries(modes)) {
+      button.hidden = !slots.some(slot => slot.kind === kind);
       button.disabled = blocked;
       button.setAttribute('aria-pressed', String(kind === mode));
     }
@@ -361,7 +366,7 @@ function mountPreview(device, prefix, scenes) {
     notice = {key: 'renderingReview'};
     sync();
     const canvas = document.createElement('canvas');
-    const {screen, sprite, clipY = screen.height, largeMedals} = scene;
+    const {screen, sprite, clipY = screen.height, largeMedals, veils = []} = scene;
     try {
       // Include the entire screen, even rows below the visible page fold.
       if (sprite && !spriteImage) spriteImage = artwork(sprite);
@@ -384,19 +389,29 @@ function mountPreview(device, prefix, scenes) {
       context.scale(canvas.width / screen.width, canvas.height / screen.height);
       context.imageSmoothingQuality = 'high';
       context.drawImage(backdrop, 0, 0, screen.width, screen.height);
-      for (const {x, y, width, height, sourceX, sourceWidth = width} of backgroundPatches) {
-        context.drawImage(backdrop, sourceX, y, sourceWidth, height, x, y, width, height);
+      for (const {x, y, width, height, sourceX = x, sourceY = y, sourceWidth = width, sourceHeight = height} of backgroundPatches) {
+        context.drawImage(backdrop, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+      }
+      for (const {x, y, width, height, color} of veils) {
+        context.fillStyle = color;
+        context.fillRect(x, y, width, height);
       }
       if (clipY < screen.height) {
         context.beginPath();
         context.rect(0, 0, screen.width, clipY);
         context.clip();
       }
-      for (const {asset, image, x, y, width: boxWidth, height: boxHeight, column, row} of layers) {
+      for (const {asset, image, x, y, width: boxWidth, height: boxHeight, column, row, size} of layers) {
         if (!image) continue;
         const artWidth = boxWidth * widthRatio;
         const artHeight = boxHeight * heightRatio;
         context.globalAlpha = asset ? 1 : defaultOpacity;
+        if (asset && project === 'yari' && size === 'smallMedal') {
+          context.fillStyle = '#191224';
+          context.beginPath();
+          context.arc(x + boxWidth / 2, y + boxHeight / 2, boxWidth * .117, 0, Math.PI * 2);
+          context.fill();
+        }
         if (image === spriteImage) {
           context.drawImage(image, column * boxWidth, row * boxHeight, boxWidth, boxHeight,
             x, y, artWidth, artHeight);
@@ -426,7 +441,7 @@ function mountPreview(device, prefix, scenes) {
       }
       const blob = await window.canvasToLosslessWebP(canvas);
       const name = largeMedals ? 'medal-page' : mode === 'gift' ? 'gift-tray' : 'profile';
-      downloadBlob(blob, `${project === 'hapi' ? 'hapi-' : ''}${name}-review-${canvas.width}x${canvas.height}.webp`);
+      downloadBlob(blob, `${project === 'hapi-ludo' ? '' : project + '-'}${name}-review-${canvas.width}x${canvas.height}.webp`);
       notice = {key: 'reviewDownloaded'};
       window.Hub?.record('gift', 'generated');
       window.Hub?.record('gift', 'download');
@@ -489,7 +504,7 @@ function mountPreview(device, prefix, scenes) {
     deactivate();
     project = next;
     scene = scenes[project];
-    const {background, screen, card, layout, columns, sprite, largeMedals, maskSource, cardPatches = [],
+    const {background, screen, card, layout, columns, sprite, largeMedals, maskSource, cardPatches = [], veils = [],
       clipY = screen.height} = scene;
     if (!mode || !layout.some(item => item.kind === mode)) mode = layout[0].kind;
     pickedSlot = null;
@@ -510,7 +525,7 @@ function mountPreview(device, prefix, scenes) {
       backgroundPatches.push({...maskSource, x: columns[0], y: layout[0].y,
         width: columns.at(-1) + card.width - columns[0], height: card.height});
     }
-    for (const {x, y, width, height, sourceX, sourceWidth = width} of backgroundPatches) {
+    for (const {x, y, width, height, sourceX = x, sourceY = y, sourceWidth = width, sourceHeight = height} of backgroundPatches) {
       const patch = document.createElement('div');
       patch.className = 'profile-background-patch';
       Object.assign(patch.style, {
@@ -519,10 +534,23 @@ function mountPreview(device, prefix, scenes) {
         width: `${width / screen.width * 100}%`,
         height: `${height / screen.height * 100}%`,
         backgroundImage: `url("${background}")`,
-        backgroundSize: `${screen.width / sourceWidth * 100}% ${screen.height / height * 100}%`,
-        backgroundPosition: `${sourceX / (screen.width - sourceWidth) * 100}% ${y / (screen.height - height) * 100}%`
+        backgroundSize: `${screen.width / sourceWidth * 100}% ${screen.height / sourceHeight * 100}%`,
+        backgroundPosition: `${sourceX / (screen.width - sourceWidth) * 100}% ${sourceY / (screen.height - sourceHeight) * 100}%`
       });
       overlay.append(patch);
+    }
+
+    for (const {x, y, width, height, color} of veils) {
+      const veil = document.createElement('div');
+      veil.className = 'profile-background-patch';
+      Object.assign(veil.style, {
+        left: `${x / screen.width * 100}%`,
+        top: `${y / screen.height * 100}%`,
+        width: `${width / screen.width * 100}%`,
+        height: `${height / screen.height * 100}%`,
+        backgroundColor: color
+      });
+      overlay.append(veil);
     }
 
     const counts = {};
@@ -579,6 +607,27 @@ const previews = [
       defaultArtwork: {
         medal: ['01', '02', '03', '04'].map(number => `assets/profile-preview/hapi-profile-medal-${number}.webp`)
       }
+    },
+    yari: {
+      background: 'assets/profile-preview/yari-profile.webp',
+      screen: {width: 1080, height: 2401},
+      card: {width: 216, height: 216},
+      columns: [42, 300, 558],
+      layout: [{kind: 'vehicle', y: 678}],
+      // Sample just outside the annotation while preserving the card artwork.
+      cardPatches: [
+        {x: 17, y: 649, width: 14, height: 323, sourceX: 15, sourceWidth: 4},
+        {x: 787, y: 649, width: 14, height: 323, sourceX: 798, sourceWidth: 4},
+        {x: 17, y: 634, width: 784, height: 15, sourceY: 631, sourceHeight: 4},
+        {x: 17, y: 972, width: 784, height: 16, sourceY: 988, sourceHeight: 4}
+      ],
+      veils: [
+        {x: 817, y: 695, width: 214, height: 205, color: '#0b091d88'},
+        {x: 41, y: 998, width: 993, height: 206, color: '#10141b99'},
+        {x: 41, y: 1435, width: 993, height: 218, color: '#12151d88'},
+        {x: 41, y: 1739, width: 993, height: 219, color: '#10141b99'},
+        {x: 41, y: 2200, width: 993, height: 201, color: '#12151d88'}
+      ]
     }
   }),
   mountPreview(byId('profileMedalPage'), 'medalPage', {
@@ -610,6 +659,17 @@ const previews = [
         centers: [[210, 937], [592, 937], [210, 1418], [592, 1418]]
       },
       smallArtwork: 'assets/profile-preview/hapi-medal-plus.webp'
+    },
+    yari: {
+      background: 'assets/profile-preview/yari-medal-page.webp',
+      screen: {width: 1080, height: 3001},
+      card: {width: 168, height: 168},
+      columns: [60, 258, 456, 654, 852],
+      layout: [348, 553].map(y => ({kind: 'medal', y})),
+      largeMedals: {
+        side: 380,
+        centers: [1310, 1950, 2590].flatMap(y => [[285, y], [792, y]])
+      }
     }
   }),
   mountPreview(byId('profileGift'), 'giftTray', {
@@ -628,6 +688,15 @@ const previews = [
       card: {width: 130, height: 130},
       columns: [48, 238, 429, 625],
       layout: [1076, 1320].map(y => ({kind: 'gift', y}))
+    },
+    yari: {
+      background: 'assets/profile-preview/yari-gift-tray.webp',
+      screen: {width: 720, height: 1520},
+      card: {width: 112, height: 112},
+      columns: [46, 218, 390, 562],
+      layout: [{kind: 'gift', y: 971}],
+      clipY: 1410,
+      veils: [{x: 24, y: 1165, width: 670, height: 245, color: '#201f2499'}]
     }
   })
 ];

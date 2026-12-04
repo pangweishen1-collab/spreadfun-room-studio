@@ -158,14 +158,14 @@ function readJpegDimensions(view) {
   throw avatarError('decode');
 }
 
-async function prepareImage(file, isFrame, allowJpeg = false, outputSide = outputSize) {
+async function prepareImage(file, {isFrame = false, allowPng = isFrame, allowJpeg = false, outputSide = outputSize} = {}) {
   if (!(file instanceof Blob)) throw avatarError('type');
   if (file.size > maxFileBytes) throw avatarError('size');
   let buffer;
   try { buffer = await file.arrayBuffer(); }
   catch (error) { throw avatarError('decode', error); }
   const view = new DataView(buffer);
-  const isPng = isFrame && view.byteLength >= 8 && view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a;
+  const isPng = allowPng && view.byteLength >= 8 && view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a;
   const isJpeg = allowJpeg && view.byteLength >= 2 && view.getUint16(0) === 0xffd8;
   const dimensions = isPng ? readStaticPng(view) : isJpeg ? readJpegDimensions(view) : readStaticWebP(buffer);
   const type = isPng ? 'image/png' : isJpeg ? 'image/jpeg' : 'image/webp';
@@ -204,13 +204,13 @@ async function prepareImage(file, isFrame, allowJpeg = false, outputSide = outpu
 }
 
 export function prepareGiftAvatar(file) {
-  return prepareImage(file, false);
+  return prepareImage(file, {allowPng: true, allowJpeg: true});
 }
 
 export function prepareGiftAvatarFrame(file) {
-  return prepareImage(file, true);
+  return prepareImage(file, {isFrame: true});
 }
 
 export function prepareProfileArtwork(file, side) {
-  return prepareImage(file, true, true, side);
+  return prepareImage(file, {isFrame: true, allowJpeg: true, outputSide: side});
 }

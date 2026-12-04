@@ -208,6 +208,7 @@
   --profile-art-lift:0%;
 }
 .profile-slots[data-project="hapi"],
+.profile-slots[data-project="yari"],
 .profile-slots-gift {
   --profile-art-width:100%;
   --profile-art-height:100%;
@@ -248,6 +249,23 @@
   user-select:none;
   -webkit-tap-highlight-color:transparent;
 }
+.profile-slot[data-empty-cue]:not(.has-upload)::before {
+  content:"+";
+  grid-area:1/1;
+  color:#ffffff75;
+  font-size:clamp(14px,2vw,24px);
+}
+.profile-slot[data-cover-marker].has-upload::before {
+  content:"";
+  grid-area:1/1;
+  width:23.4%;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:#191224;
+}
+.profile-slot[data-cover-marker]>.profile-slot-art {grid-area:1/1;position:relative}
+.profile-modes button[hidden] {display:none}
+.profile-modes:has(button[hidden]) {grid-template-columns:1fr}
 .profile-slot.has-upload {
   touch-action:none;
   cursor:grab;

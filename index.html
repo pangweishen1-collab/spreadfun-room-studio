@@ -76,8 +76,8 @@ body{min-width:320px}
   <link rel="stylesheet" href="upload-progress.css?v=20261111-upload-progress">
   <link rel="stylesheet" href="hub.css?v=20261102-soft-dividers1">
   <link rel="stylesheet" href="issue-feedback.css?v=20261125-issue-autofill">
-  <link rel="stylesheet" href="gift-preview.css?v=20261117-upload-alpha">
-  <link rel="stylesheet" href="profile-preview.css?v=20261117-upload-spinner">
+  <link rel="stylesheet" href="gift-preview.css?v=20261204-yari">
+  <link rel="stylesheet" href="profile-preview.css?v=20261204-yari">
   <link rel="stylesheet" href="token/workspace.css?v=20261123-replace">
   <link rel="stylesheet" href="vap-resources.css?v=20261101-field-labels1">
   <link rel="stylesheet" href="vap-batch.css?v=batch-3">
@@ -143,6 +143,8 @@ body{min-width:320px}
       <button type="button" id="avatarCustomTab" role="tab" aria-selected="false" aria-controls="avatarCustomPanel" tabindex="-1"><svg class="avatar-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20h1.2a3.1 3.1 0 0 0 2.4-5.1.8.8 0 0 1 .6-1.3h1.1a4.7 4.7 0 0 0 4.7-4.7C22 5.8 17.5 2 12 2ZM7 9a1.4 1.4 0 1 0 0 2.8A1.4 1.4 0 0 0 7 9Zm3-4a1.4 1.4 0 1 0 0 2.8A1.4 1.4 0 0 0 10 5Zm5 0a1.4 1.4 0 1 0 0 2.8A1.4 1.4 0 0 0 15 5Zm3 4a1.4 1.4 0 1 0 0 2.8A1.4 1.4 0 0 0 18 9Z"/></svg><span class="avatar-tab-label" data-custom-i18n="customTab">定制头像框</span></button>
     </div>
     <section id="giftAvatarPreview" role="tabpanel" aria-labelledby="avatarSeatPreviewTab">
+      <div class="profile-project-bar"><div id="giftAvatarProjects" class="profile-project-catalog" role="group" aria-label="选择项目"></div></div>
+      <div id="giftAvatarPending" class="card profile-project-pending" hidden><strong id="giftAvatarPendingName"></strong><span data-gift-avatar-text="pending">模板待提供</span></div>
       <div class="gift-avatar-workspace">
         <aside class="card gift-avatar-controls" aria-labelledby="giftAvatarControlsTitle">
           <div class="gift-avatar-card-heading">
@@ -1298,8 +1300,8 @@ const fgReady=load(fg,fgUrl);fgReady.catch(()=>showDownloadNotice('generationErr
   <script src="gift-preview-history.js?v=20261024-matting1"></script>
   <script src="gift-background.js?v=20261111-prewarm1"></script>
   <script src="gift-preview.js?v=20261112-webp-clarity"></script>
-  <script type="module" src="profile-preview.mjs?v=1080-review"></script>
-  <script type="module" src="gift-avatar-preview.mjs?v=20261111-upload-progress"></script>
+  <script type="module" src="profile-preview.mjs?v=20261204-yari-medal-size"></script>
+  <script type="module" src="gift-avatar-preview.mjs?v=20261204-yari"></script>
   <script src="vap-player.js?v=20261111-official-pack"></script>
   <script src="vap-resource-editor.js?v=20261111-upload-progress"></script>
   <script src="vap-batch.js?v=batch-2"></script>
