@@ -96,6 +96,8 @@ export function validateSettings(payload, previous={name:'骰子预览',grade:'g
 }
 
 const CRC_TABLE=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+const resourceSide=slot=>slot==='大骰子'?240:200;
+
 export function inspectPNG(bytes,slot,name=slot+'.png',{flexible=false,fastCRC=false}={}) {
   if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length>MAX_PNG) throw new PreviewError(`${name}：PNG 大小不合法`);
   if(![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)) throw new PreviewError(`${name}：需要有效 PNG`);
@@ -129,7 +131,7 @@ export function inspectPNG(bytes,slot,name=slot+'.png',{flexible=false,fastCRC=f
       throw new PreviewError(`${name}：单边最多4096、单张最多4MP`);
     return dimensions;
   }
-  const size=slot==='大骰子'?240:200;
+  const size=resourceSide(slot);
   if(dimensions.width!==size||dimensions.height!==size) throw new PreviewError(`${name}：尺寸需为 ${size}×${size}`);
   return dimensions;
 }
@@ -247,23 +249,49 @@ async function canvasBlob(value) {
   if(value.convertToBlob) return value.convertToBlob({type:'image/png'});
   return new Promise((resolve,reject)=>value.toBlob(b=>b?resolve(b):reject(new PreviewError('预览图集生成失败')),'image/png'));
 }
-async function decodePNG(blob,name,{allowEmpty=false}={}) {
-  let drawable, cleanup=()=>{};
+async function loadPngDrawable(blob) {
+  if(typeof createImageBitmap==='function') return createImageBitmap(blob);
+  const url=URL.createObjectURL(blob), image=new Image();
   try {
-    if(typeof createImageBitmap==='function') {drawable=await createImageBitmap(blob);cleanup=()=>drawable.close();}
-    else {
-      const url=URL.createObjectURL(blob);drawable=new Image();
-      try {await new Promise((resolve,reject)=>{drawable.onload=resolve;drawable.onerror=reject;drawable.src=url;});}
-      finally {URL.revokeObjectURL(url);}
-    }
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url;});
+    return image;
+  } finally {URL.revokeObjectURL(url);}
+}
+async function decodePNG(blob,name,{allowEmpty=false}={}) {
+  let drawable;
+  try {
+    drawable=await loadPngDrawable(blob);
     const value=canvas(drawable.width,drawable.height),ctx=value.getContext('2d',{willReadFrequently:true});
     ctx.drawImage(drawable,0,0);
     const pixels=ctx.getImageData(0,0,value.width,value.height).data;
     let alphaArea=0,visible=false;
     for(let i=3;i<pixels.length;i+=4) {if(pixels[i])visible=true;if(pixels[i]>=16)alphaArea++;}
     if(!visible&&!allowEmpty) throw new PreviewError(`${name}：图片没有可见内容`);
-    return {drawable,alphaArea,close:cleanup};
-  } catch(error) {cleanup();if(error instanceof PreviewError)throw error;throw new PreviewError(`${name}：PNG 读取失败`);}
+    return {drawable,alphaArea,close:()=>drawable.close?.()};
+  } catch(error) {drawable?.close?.();if(error instanceof PreviewError)throw error;throw new PreviewError(`${name}：PNG 读取失败`);}
+}
+
+async function normalizeResourcePNG(file) {
+  const side=resourceSide(file.slot);
+  const {width,height}=file.width&&file.height?file
+    :inspectPNG(new Uint8Array(await file.blob.arrayBuffer()),file.slot,file.name,{flexible:true,fastCRC:true});
+  if(width===side&&height===side)return file.blob;
+  let image,output;
+  try {
+    image=await loadPngDrawable(file.blob);
+    const scale=side/Math.max(width,height);
+    const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+    output=canvas(side,side);
+    const context=output.getContext('2d');
+    context.imageSmoothingQuality='high';
+    context.drawImage(image,Math.floor((side-w)/2),Math.floor((side-h)/2),w,h);
+    return await canvasBlob(output);
+  }catch(error){
+    throw new PreviewError(`${file.name}：无法生成 ${side}×${side} 打包贴图，请重试`);
+  }finally{
+    image?.close?.();
+    if(output)output.width=output.height=1;
+  }
 }
 async function renderRuntime(files,composition,decode) {
   const images=new Map(),value=canvas(612,612),ctx=value.getContext('2d');
@@ -613,11 +641,10 @@ export function createLocalPreview(dependencies={}) {
     const add=(path,content)=>record.grade==='purple'&&/\.png$/i.test(path)
       ?zip.file(name+'/'+path,content,{compression:'STORE'}):zip.file(name+'/'+path,content);
     for (const file of record.files) {
-      if (file.slot === '大骰子') add('res/icon.png',file.blob);
-      else if (!runtimeOnly && file.slot !== 'anchor' &&
-        !(compactGreenRuntime(record.runtime)&&['1','2'].includes(file.slot))) {
-        add('res/'+file.slot+'.png',file.blob);
-      }
+      const icon=file.slot==='大骰子';
+      if(!icon&&(runtimeOnly||file.slot==='anchor'||compactGreenRuntime(record.runtime)&&['1','2'].includes(file.slot)))continue;
+      const png=record.grade==='purple'?await normalizeResourcePNG(file):file.blob;
+      add(icon?'res/icon.png':'res/'+file.slot+'.png',png);
     }
     let skeleton;
     if(binaryRuntime(record.runtime)){
