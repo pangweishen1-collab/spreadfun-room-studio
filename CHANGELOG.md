@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.29.1 - 2026-12-09
+
+- Normalize purple dice ZIP source PNGs to 240 × 240 for the cover and 200 × 200 for the other textures. Preserve aspect ratio and pad with transparency. Reuse PNGs that already match the required size.
+
 ## 1.29.0 - 2026-12-04
 
 - Add Yari vehicle, medal and gift previews using the supplied backgrounds. The large medal placement area is 380 × 380 px in the device image.
