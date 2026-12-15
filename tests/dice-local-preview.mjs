@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {deflateSync} from 'node:zlib';
-import {createLocalPreview,validateFiles,validateSettings,inspectPNG,detectComposition,atlasText,SLOTS,VIDEO_PROFILE,resourceName,validatePurpleFiles} from '../dice/local-preview.mjs';
+import {createLocalPreview,validateFiles,validateSettings,inspectPNG,checkPurpleUploadSize,detectComposition,atlasText,SLOTS,VIDEO_PROFILE,resourceName,validatePurpleFiles} from '../dice/local-preview.mjs';
 import {VIDEO_SPEC} from '../dice/video-export.mjs';
 import {nativeRuntimeFixture} from './helpers/purple-fixtures.mjs';
 import {DEFAULT_PURPLE_VARIANT,PURPLE_REFERENCE_MOTION_VERSION,PURPLE_PLAN_02_MOTION_VERSION,PURPLE_PLAN_01R_MOTION_VERSION} from '../dice/purple-reference/runtime.mjs';
@@ -114,6 +114,9 @@ const corrupted=new Uint8Array(png(200));corrupted[40]^=1;assert.throws(()=>insp
 assert.throws(()=>inspectPNG(corrupted,'sz_0','sz_0.png',{fastCRC:true}));
 assert.deepEqual(inspectPNG(new Uint8Array(png(200)),'sz_0','sz_0.png',{fastCRC:true}),{width:200,height:200});
 assert.throws(()=>inspectPNG(new Uint8Array(png(240)),'sz_0'));
+await checkPurpleUploadSize(new File([png(240)],'icon.png'),'大骰子');
+await assert.rejects(()=>checkPurpleUploadSize(new File([png(201)],'sz_1.png'),'sz_1'),
+  error=>error.payload?.code==='PNG_DIMENSIONS'&&/sz_1\.png.*200×200.*201×201/.test(error.message));
 assert.match(atlasText(),/sz_6\n  bounds: 410, 410, 200, 200\n  offsets: 0, 0, 200, 200\n  rotate: 0/);
 assert.equal((atlasText().match(/  rotate: 0/g)||[]).length,9);
 checks.push('canonical_alias_missing_extra_duplicates_png_crc_dimensions_settings_and_untrimmed_atlas_contract');
@@ -316,6 +319,13 @@ const bare=sixOnly.map((file,index)=>({...file,name:(index+1)+'.png'})),bareSess
 for(const selection of [sixOnly.slice(1),[...sixOnly,sixOnly[0]]])assert.throws(()=>validatePurpleFiles(selection));
 const writesBeforeMissingBase=storage.writes;await rejects(()=>post('/api/preview/import',{...payload,name:'缺数字底图',composition:'digits',files:sixOnly}));assert.equal(storage.writes,writesBeforeMissingBase);
 const badHeroSelection=[...sixOnly,{...hero,data:'data:image/png;base64,broken'}],heroFallback=await post('/api/preview/import',{...payload,name:'可选大图损坏',files:badHeroSelection});assert.equal(heroFallback.kind,'purple-gyro');assert.equal(heroFallback.heroMissing,true);assert.equal(heroFallback.candidate.icon,null);assert.equal(heroFallback.files.length,6);assert.ok(heroFallback.candidate.warnings.length);
+for(const [name,side] of [['icon.png',200],['sz_0.png',240],['sz_1.png',240]]) {
+ const before=storage.writes;
+ const selection=files.map(file=>file.name===name?{name,data:'data:image/png;base64,'+png(side).toString('base64')}:file);
+ await assert.rejects(()=>post('/api/preview/import',{...payload,files:selection}),
+   error=>error.payload?.code==='PNG_DIMENSIONS'&&error.message.startsWith(name));
+ assert.equal(storage.writes,before);
+}
 checks.push('purple_six_seven_eight_and_legacy_ten_native_inputs_keep_sources_optional_hero_and_zero_aliases_and_missing_digits_base_are_safe');
 
 const purpleHeroBase=await post('/api/preview/import',payload),purpleBefore=await storage.get(purpleHeroBase.id),purpleRenderCount=renders;

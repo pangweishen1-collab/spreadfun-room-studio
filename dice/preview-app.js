@@ -3,9 +3,9 @@ import { bindDiceUploads, diceFilePath } from './upload-input.mjs';
 import { VIDEO_SPEC } from './video-export.mjs?v=20261126-hd-preview';
 import { DiceAudio } from './audio.mjs';
 import { PurplePreviewAudio } from './purple-preview-audio.mjs?v=20261119-purple-point-playback';
-import { DEFAULT_PURPLE_VARIANT, clearLegacyPreviewHistory, forgetLocalPreview, localApi } from './local-preview.mjs?v=20261209-res-size';
+import { DEFAULT_PURPLE_VARIANT, checkPurpleUploadSize, clearLegacyPreviewHistory, forgetLocalPreview, localApi } from './local-preview.mjs?v=20261215-atlas-fit';
 import { GameRenderer } from '/dice/renderer.js?v=20261126-hd-preview';
-import { t, errorText, applyTranslations, toggleLanguage, getLanguage } from '/dice/preview-i18n.js?v=20261126-hd-preview';
+import { t, errorText, applyTranslations, toggleLanguage, getLanguage } from '/dice/preview-i18n.js?v=20261215-atlas-fit';
 
 const $ = id => document.getElementById(id);
 const GREEN_SLOTS = Array.from({length:6}, (_,i) => 'sz_'+(i+1));
@@ -434,11 +434,21 @@ async function stageGreen(files) {
     if(matches.length!==1)throw issue('duplicateFiles',{files:matches.map(f=>f.name).join(', ')});
     chosen.push([slot,matches[0]]);
   }
-  if(!chosen.length)throw issue('greenIncomplete');
-  if(chosen.length===6)releasePending(false);
   const selected=new Set(chosen.map(([,file])=>file));
   const extras=usable.filter(f=>!selected.has(f) && (/^(?:icon|大骰子|sz_?0|anchor)\.png$|^(?:dice_roll|sound_ui_dice6)\.mp3$/.test(normalizedName(f))
     ||/^[12]\.png$/.test(normalizedName(f))));
+  if(uploadGrade==='purple'){
+    const sizedExtras=extras.flatMap(file=>{
+      const name=normalizedName(file);
+      if(/^(?:icon|大骰子)\.png$/.test(name))return [['大骰子',file]];
+      if(/^sz_?0\.png$/.test(name))return [['sz_0',file]];
+      return [];
+    });
+    // Read only the PNG header before staging. The import still verifies CRCs.
+    for(const [slot,file] of [...chosen,...sizedExtras])await checkPurpleUploadSize(file,slot);
+  }
+  if(!chosen.length)throw issue('greenIncomplete');
+  if(chosen.length===6)releasePending(false);
   const newExtraNames = new Set(extras.map(normalizedName));
   pendingExtras = [...pendingExtras.filter(file => !newExtraNames.has(normalizedName(file))), ...extras];
   for(const [slot,file]of chosen) {

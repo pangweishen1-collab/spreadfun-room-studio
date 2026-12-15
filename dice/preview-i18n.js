@@ -3,7 +3,7 @@ const messages = {
   zh: {
     purpleCanvasLabel:'紫色骰子预览，按 1 至 6 重播单颗，按回车或空格重播全部',
     purpleVariant:'紫色骰子方案', purpleVariant01R:'01R · 原节奏反转', purpleVariant05:'05 · 倾轴陀螺', purpleVariant02:'02 · 双轴抛转（1.5×）',
-    purpleUploadAssets:'拖入大骰子＋六张点数图＋无点数图（sz_0.png）',
+    purpleUploadAssets:'封面 240 × 240，骰面和无点数图 200 × 200',
     chooseUploadGrade:'请选择绿色或紫色上传区域', greenUpload:'绿色骰子上传', purpleUpload:'紫色骰子上传', greenMotion:'常规翻滚', purpleMotion:'默认 01R · 原节奏反转', previewBackground:'预览背景', uploadFiles:'上传', uploadGreenFiles:'上传绿色骰子素材', uploadPurpleFiles:'上传紫色骰子素材', finishPendingUpload:'请先完成或取消当前上传，再切换上传等级。',
     greenEmptyTitle:'拖入大骰子+六点数图', greenAssetStatus:'六张点数素材状态', greenUploadHint:'六张点数图 · 自动生成 3D 翻滚', greenPartialFiles:'已选择 {count}/6 张，请补齐：{missing}', greenIncomplete:'请上传 sz_1～sz_6 六张点数图。', greenImportSuccess:'六张点数图已载入，可以预览和导出。', soundEnabled:'投掷音效', missingHero:'请补传大骰子.png，用作左上角立体大图。', heroUpdated:'大骰子已更换，请重新生成视频。',
     title:'骰子预览', skip:'跳到预览工作台', home:'Fun Toolkit 首页', nav:'工具导航', language:'切换界面语言', author:'联系作者', help:'使用说明', close:'关闭',
@@ -21,7 +21,7 @@ const messages = {
   en: {
     purpleCanvasLabel:'Purple dice preview. Press 1 to 6 to replay one die, or Enter or Space to replay all.',
     purpleVariant:'Purple roll style', purpleVariant01R:'01R · Reverse gyro', purpleVariant05:'05 · Tilted gyro', purpleVariant02:'02 · Dual-axis roll (1.5×)',
-    purpleUploadAssets:'3D dice + 6 faces + blank face (sz_0.png)',
+    purpleUploadAssets:'Cover 240 × 240, dice faces and blank face 200 × 200',
     chooseUploadGrade:'Choose a green or purple upload area first.', greenUpload:'Green dice', purpleUpload:'Purple dice', greenMotion:'Cube roll', purpleMotion:'Default 01R · Reverse gyro', previewBackground:'Preview background', uploadFiles:'Upload', uploadGreenFiles:'Upload green dice assets', uploadPurpleFiles:'Upload purple dice assets', finishPendingUpload:'Finish or cancel the pending upload before choosing another grade.',
     greenEmptyTitle:'Drop the 3D dice + six face images', greenAssetStatus:'Six dice face assets', greenUploadHint:'Six faces · Automatic 3D roll', greenPartialFiles:'Selected {count}/6. Add: {missing}', greenIncomplete:'Upload all six faces: sz_1–sz_6.png.', greenImportSuccess:'Six faces loaded. Preview and export are ready.', soundEnabled:'Roll sound', missingHero:'Add 大骰子.png for the 3D hero image.', heroUpdated:'Hero replaced. Generate a new video.',
     title:'Dice Preview', skip:'Skip to preview workspace', home:'Fun Toolkit home', nav:'Tool navigation', language:'Switch interface language', author:'Contact author', help:'How to use', close:'Close',

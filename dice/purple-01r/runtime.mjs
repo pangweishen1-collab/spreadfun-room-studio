@@ -59,8 +59,8 @@ function resample(region,factor,cache) {
     if(cache.bytes+bytes<=8*1024*1024){cache.sources.set(region,input);cache.bytes+=bytes;retained=true;}
   }
   const target=surface(Math.max(1,Math.round(region.w*factor)),Math.max(1,Math.round(region.h*factor)));
-  // Attachment coordinates stay in the original world units. Only the already
-  // blurred fast poses lose raster samples; result PNGs retain full resolution.
+  // Transient poses keep their original attachment coordinates. Only their
+  // texture resolution changes.
   try{
     const ctx=target.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high';
     ctx.drawImage(input,0,0,target.width,target.height);
@@ -203,12 +203,21 @@ export async function generatePurple01RRuntime(files,{name='自定义紫色骰�
       return {id,attachment:{...source,x:source.x*scale+dx,y:source.y*scale-dy,
         width:source.width*scale,height:source.height*scale}};
     })];
+    const fullResolutionPaths=new Set(['anchor',reuse.attachments.roll_31.path,
+      ...points.map(point=>reuse.attachments['sz_'+point].path)]);
+    const preferredFactors=[1,.84,.70,.64,.60];
+    const overflowFactors=[.58,.54,.50,.46,.42,.38,.34,.30,.26];
     let selected;
-    for(const factor of [1,.84,.70,.64,.60]) {
+    for(const factor of [...preferredFactors,...overflowFactors]) {
       check();
+      const overflow=factor<preferredFactors.at(-1);
+      // Dense artwork can exhaust the page at the usual quality settings.
+      // If it does, fit every transient pose at the highest usable fallback
+      // size while keeping the flat endpoints and all six results intact.
+      if(overflow&&selected)break;
       const scales=reuse.packedRegions.map(region=>{
-        if(region.id.startsWith('reveal_'))return factor;
-        if(!region.id.startsWith('roll_'))return 1;
+        if(fullResolutionPaths.has(region.id))return 1;
+        if(overflow||region.id.startsWith('reveal_'))return factor;
         // Keep the opening and final clear poses full size. The intermediate
         // motion-blurred captures can share the atlas budget with all 60 Hz
         // poses without reducing the authored result images.
@@ -230,7 +239,7 @@ export async function generatePurple01RRuntime(files,{name='自定义紫色骰�
       selected={page,texture,regions:allRegions,factor,packedRegions:compact};
       if(texture.size<=targetBytes)break;
     }
-    if(!selected)throw Error('紫色骰子无法装入单张 1024 像素图集，请使用较小的素材');
+    if(!selected)throw Error('紫色骰子图集打包失败，请重试载入');
     const {page,texture,factor}=selected;
     if(texture.size>targetBytes)warnings.push('图集已优先保留清晰骰面，当前 '+Math.round(texture.size/1024)+' KiB');
     const json=buildPurple01RSkeleton(selected.regions,{frameTimes});

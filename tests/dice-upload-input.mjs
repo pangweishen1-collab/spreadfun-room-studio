@@ -394,6 +394,7 @@ const checks=[];
   const context={document:{getElementById:id=>{assert.ok(fields[id],`unexpected controller DOM access: ${id}`);return fields[id];}},
     URL:{createObjectURL:()=>`blob:controller-${++serial}`,revokeObjectURL:value=>revoked.push(value)},VIDEO_SPEC:{profile:'test'},t:key=>key,diceFilePath,
     DEFAULT_PURPLE_VARIANT:'02',forgetLocalPreview:id=>forgotten.push(id),
+    checkPurpleUploadSize:async file=>{if(file.wrongSize)throw Error('wrong dimensions');},
     UploadProgress:{begin(total){assert.equal(total,undefined);progressEvents.push('begin');return {finish:()=>progressEvents.push('finish')};}},
     DiceAudio:class {ready=true;setEnabled(value){audioChanges.push(value);}async load(){}async unlock(){}stop(){}},
     PurplePreviewAudio:class {ready=true;setEnabled(value){audioChanges.push(value);}async load(){}async unlock(){}stop(){}},
@@ -502,6 +503,8 @@ const checks=[];
   const previousId=app.state().session.id;
   app.selectUploadGrade('purple');
   const firstAnchor={name:'anchor.png'},replacementAnchor={name:'anchor.png'};
+  await assert.rejects(()=>app.stageFiles([{name:'sz_1.png',wrongSize:true}]),/wrong dimensions/);
+  assert.equal(app.state().pending.size,0);
   await app.stageFiles([...six.slice(0,2),firstAnchor]);
   await app.stageFiles([...six.slice(2),replacementAnchor]);
   assert.deepEqual(Array.from(calls.at(-1).body.files),[...six,replacementAnchor]);

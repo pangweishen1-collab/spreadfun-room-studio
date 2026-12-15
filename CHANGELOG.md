@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.29.2 - 2026-12-15
+
+- Require a 240 × 240 cover and 200 × 200 face PNGs for purple dice uploads. Report the filename and actual dimensions before staging a mismatched file.
+- Fit dense 01R animation frames into a single atlas no larger than 1024 pixels per side. Preserve the static face resolution and the rotation timeline.
+
 ## 1.29.1 - 2026-12-09
 
 - Normalize purple dice ZIP source PNGs to 240 × 240 for the cover and 200 × 200 for the other textures. Preserve aspect ratio and pad with transparency. Reuse PNGs that already match the required size.

@@ -4,7 +4,7 @@ import {generateSixFaceRuntime, GREEN_PACKING_VERSION} from './six-face/runtime.
 import {SIX_FACE_MOTION_VERSION} from './six-face/spine-builder.mjs';
 import {selectFaceFiles} from './six-face/import-faces.mjs';
 import {PURPLE_GYRO_MOTION_VERSION} from './purple-gyro/motion.mjs';
-import {DEFAULT_PURPLE_VARIANT,generatePurpleReferenceRuntime,PURPLE_REFERENCE_MOTION_VERSION,PURPLE_PLAN_02_MOTION_VERSION,PURPLE_PLAN_01R_MOTION_VERSION} from './purple-reference/runtime.mjs?v=20261121-purple-landing';
+import {DEFAULT_PURPLE_VARIANT,generatePurpleReferenceRuntime,PURPLE_REFERENCE_MOTION_VERSION,PURPLE_PLAN_02_MOTION_VERSION,PURPLE_PLAN_01R_MOTION_VERSION} from './purple-reference/runtime.mjs?v=20261215-atlas-fit';
 import {optimizeAtlasPng} from './atlas-png-optimizer.mjs';
 import {crc32Png} from './purple-01r/png-crc.mjs';
 export {DEFAULT_PURPLE_VARIANT};
@@ -97,10 +97,27 @@ export function validateSettings(payload, previous={name:'骰子预览',grade:'g
 
 const CRC_TABLE=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
 const resourceSide=slot=>slot==='大骰子'?240:200;
+const fixedPurpleResource=slot=>slot==='大骰子'||/^sz_[0-6]$/.test(slot);
+const PNG_SIGNATURE=[137,80,78,71,13,10,26,10];
+const isPng=bytes=>PNG_SIGNATURE.every((value,index)=>bytes[index]===value);
+
+function checkResourceSize({width,height},slot,name) {
+  const size=resourceSide(slot);
+  if(width!==size||height!==size)throw new PreviewError(
+    `${name}：尺寸需为 ${size}×${size} px（当前 ${width}×${height} px）`,400,{code:'PNG_DIMENSIONS'});
+}
+
+export async function checkPurpleUploadSize(file,slot) {
+  const header=new Uint8Array(await file.slice(0,24).arrayBuffer());
+  const view=new DataView(header.buffer);
+  if(header.length!==24||!isPng(header)||view.getUint32(8)!==13||view.getUint32(12)!==0x49484452)
+    throw new PreviewError(`${file.name}：需要有效 PNG`);
+  checkResourceSize({width:view.getUint32(16),height:view.getUint32(20)},slot,file.name);
+}
 
 export function inspectPNG(bytes,slot,name=slot+'.png',{flexible=false,fastCRC=false}={}) {
   if (!(bytes instanceof Uint8Array) || !bytes.length || bytes.length>MAX_PNG) throw new PreviewError(`${name}：PNG 大小不合法`);
-  if(![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v)) throw new PreviewError(`${name}：需要有效 PNG`);
+  if(!isPng(bytes)) throw new PreviewError(`${name}：需要有效 PNG`);
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   let offset=8, dimensions=null, data=false, end=false;
   while(offset+12<=bytes.length) {
@@ -517,6 +534,7 @@ export function createLocalPreview(dependencies={}) {
       const verified=purple&&preparedPurple?.files?.find(file=>file.slot===entry.slot&&file.sha256===digest);
       const dimensions=verified?{width:verified.width,height:verified.height}
         :inspectPNG(bytes,entry.slot,entry.name,{flexible:true,fastCRC:purple});
+      if(purple&&fixedPurpleResource(entry.slot))checkResourceSize(dimensions,entry.slot,entry.name);
       let alphaArea=verified?.alphaArea??(purple&&GREEN_SLOTS.includes(entry.slot)?null:0);
       // Explicit full faces are decoded and validated by the native generator.
       // Only automatic composition with a base needs a second alpha-area read.
@@ -543,7 +561,7 @@ export function createLocalPreview(dependencies={}) {
           totalBytes+=file.blob.size;
         }catch(error){
           const optional=['大骰子','sz_0','1','2'].includes(entry.slot)&&!(settings.grade==='purple'&&settings.composition==='digits'&&entry.slot==='sz_0');
-          if(!optional||error.name==='AbortError')throw error;
+          if(!optional||error.name==='AbortError'||error.payload?.code==='PNG_DIMENSIONS')throw error;
           importWarnings.push(`${entry.name}：${error.message||'可选素材无法读取'}；已忽略${entry.slot==='大骰子'?'并使用主题面或第1面作为封面':''}`);
         }
       }
@@ -592,7 +610,10 @@ export function createLocalPreview(dependencies={}) {
     if(!['大骰子.png','icon.png'].includes(name))throw new PreviewError('大图文件名需为大骰子.png或icon.png');
     if(!file.size||file.size>MAX_PNG)throw new PreviewError('大图PNG为空或超过12 MiB');
     if(record.files.filter(item=>item.slot!=='大骰子').reduce((sum,item)=>sum+item.blob.size,0)+file.size>48*1024*1024)throw new PreviewError('所选 PNG 合计不能超过48 MiB');
-    const bytes=new Uint8Array(await file.arrayBuffer()),dimensions=inspectPNG(bytes,'大骰子',file.name);
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    const purple=record.grade==='purple';
+    const dimensions=inspectPNG(bytes,'大骰子',file.name,{flexible:purple});
+    if(purple)checkResourceSize(dimensions,'大骰子',file.name);
     const image=await decode(file,file.name);let alphaArea;
     try{alphaArea=image.alphaArea;if(!(alphaArea>0))throw new PreviewError('大图PNG没有清晰可见的内容');}finally{image.close?.();}
     const replacement={name:file.name,slot:'大骰子',blob:file,...dimensions,alphaArea,sha256:await hash(file,bytes)};
