@@ -108,8 +108,7 @@
   const t=key=>(copy[language]||copy.en)[key];
   const readyText=()=>language==='zh'?t('ready').replace('{count}',state.outputs.length):`${state.outputs.length} ${state.outputs.length===1?'file':'files'} ready`;
   const outputTitle=kind=>t(kind==='room'&&state.project.id!=='hapi-ludo'?'banner':kind);
-  const webpMode=()=>window.FunWebP?.getMode?.()||'high';
-  const state={outputMode:null,modeRefresh:false,project:projects[0],image:null,file:null,groups:[],activeIndex:0,failures:[],outputs:[],busy:false,notice:null,phase:'empty',busyMessage:null,previewBackground:'black'};
+  const state={project:projects[0],image:null,file:null,groups:[],activeIndex:0,failures:[],outputs:[],busy:false,notice:null,phase:'empty',busyMessage:null,previewBackground:'black'};
   let template,templatePending;
   function cropRect(iw,ih,tw,th){
     const scale=Math.max(tw/iw,th/ih),sw=tw/scale,sh=th/scale;
@@ -162,7 +161,7 @@
     for(const file of state.outputs){
       const row=document.createElement('div');row.className='banner-output';
       const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('span');
-      title.textContent=state.groups.length>1?`${file.sourceName} · ${outputTitle(file.kind)}`:outputTitle(file.kind);meta.textContent=`${file.width} × ${file.height} px · ${(file.blob.size/1024).toFixed(1)} KB · ${file.mode==='lossless'?(language==='zh'?'严格无损':'Exact lossless'):(language==='zh'?'高清压缩':'High quality')}`;
+      title.textContent=state.groups.length>1?`${file.sourceName} · ${outputTitle(file.kind)}`:outputTitle(file.kind);meta.textContent=`${file.width} × ${file.height} px · ${(file.blob.size/1024).toFixed(1)} KB`;
       info.append(title,meta);
       const link=document.createElement('a');link.className='download';link.href=file.url;link.download=file.name;link.textContent=t('download');link.setAttribute('aria-label',t('download')+' '+title.textContent);
       link.addEventListener('click',()=>window.Hub?.record('banner','download'));
@@ -179,7 +178,6 @@
   function syncLanguage(){
     document.querySelectorAll('[data-banner-i18n]').forEach(el=>el.textContent=t(el.dataset.bannerI18n));
     $('#bannerProjectCatalog').querySelectorAll('[data-project]').forEach(button=>{const project=projects.find(item=>item.id===button.dataset.project);button.setAttribute('aria-label',`${t('select')} ${project.name}`)});
-    const compression=document.querySelector('[data-banner-i18n="compression"]');if(compression)compression.textContent=webpMode()==='lossless'?(language==='zh'?'严格无损 WebP · 像素完全保留':'Exact lossless WebP · Pixels preserved'):t('compression');
     const spec=state.project.outputs[0],ratio=state.project.id==='hapi-ludo'?'3.3':String(spec.width/spec.height);
     for(const key of ['helpDescription','helpPrompt'])document.querySelector(`[data-banner-i18n="${key}"]`).textContent=t(key).replace('{ratio}',ratio);
     $('#bannerRoomTitle').textContent=outputTitle('room');$('#bannerRoomSize').textContent=`${spec.width} × ${spec.height} px`;
@@ -218,16 +216,16 @@
     }
     return Promise.all([prepareBannerWebP(),project.outputs.length===2?templatePending:undefined]);
   }
-  async function createOutputs(image,file,base,project,mode){
+  async function createOutputs(image,file,base,project){
     // The shared WebP pool bounds work off the main thread.
     const results=await Promise.allSettled(drawBanners(image,template,project).map(async render=>{
       const original=render.kind==='room'&&image.naturalWidth===render.width&&image.naturalHeight===render.height?file:undefined;
-      const blob=await canvasToWebP(render.canvas,{mode,original});
-      return {...render,mode,blob,sourceName:file.name,name:`${base}-${project.id}-${render.kind}-banner-${render.width}x${render.height}.webp`};
+      const blob=await canvasToWebP(render.canvas,{mode:'high',original});
+      const bannerName=render.kind==='game'?'游戏Banner':`${render.kind}-banner`;
+      return {...render,blob,sourceName:file.name,name:`${base}-${project.id}-${bannerName}-${render.width}x${render.height}.webp`};
     }));
     const failure=results.find(result=>result.status==='rejected');
     if(failure)throw failure.reason;
-    if(mode!==webpMode())throw new Error('modeChanged');
     return results.map(({value})=>value);
   }
   function validationError(file){
@@ -236,7 +234,7 @@
     return null;
   }
   function errorKey(error){return copy.en[error.message]?error.message:'exportError'}
-  async function renderSource(source,project,mode,prepared,retainImage){
+  async function renderSource(source,project,prepared,retainImage){
     const {file,base}=source;
     const invalid=validationError(file);
     if(invalid)throw new Error(invalid);
@@ -246,9 +244,8 @@
       if(!image.naturalWidth||!image.naturalHeight)throw new Error('loadError');
       if(image.naturalWidth*image.naturalHeight>40000000)throw new Error('pixelError');
       await prepared;
-      if(mode!==webpMode())throw new Error('modeChanged');
       if(state.phase==='loading'){state.phase='processing';state.busyMessage='processing';syncControls();}
-      const outputs=createOutputs(image,file,base,project,mode);
+      const outputs=createOutputs(image,file,base,project);
       const {naturalWidth,naturalHeight}=image;
       const cachedImage=retainImage?image:null;
       image=null;
@@ -267,7 +264,7 @@
     });
   }
   async function processSources(sources,project,progress){
-    const mode=webpMode(),retainImage=sources.length===1;
+    const retainImage=sources.length===1;
     const prepared=sources.some(({file})=>!validationError(file))?prepareProject(project):Promise.resolve();
     // An invalid image may finish validation before a shared component loads.
     prepared.catch(()=>{});
@@ -277,13 +274,11 @@
     const groups=[],failures=[];
     for(let index=0;index<sources.length;index+=width){
       const chunk=sources.slice(index,index+width);
-      const results=await Promise.allSettled(chunk.map(source=>renderSource(source,project,mode,prepared,retainImage).finally(()=>progress?.advance())));
+      const results=await Promise.allSettled(chunk.map(source=>renderSource(source,project,prepared,retainImage).finally(()=>progress?.advance())));
       for(const [offset,result] of results.entries()){
         if(result.status==='fulfilled')groups.push(result.value);
-        else if(result.reason.message==='modeChanged')throw result.reason;
         else failures.push({file:chunk[offset].file,error:errorKey(result.reason)});
       }
-      if(mode!==webpMode())throw new Error('modeChanged');
     }
     return {groups,failures};
   }
@@ -303,7 +298,7 @@
     for(const output of fresh)output.url=URL.createObjectURL(output.blob);
     for(const output of state.outputs)URL.revokeObjectURL(output.url);
     state.project=project;state.groups=groups;state.failures=failures;state.outputs=fresh;
-    state.outputMode=fresh[0].mode;state.phase='success';
+    state.phase='success';
     selectSource(index);
     $('#bannerEmpty').classList.add('hidden');$('#bannerPreviews').classList.remove('hidden');$('#bannerSourcebar').classList.remove('hidden');
     $('#bannerDropzone').classList.remove('upload-ready');$('#bannerDropzone').classList.add('has-banners');$('#bannerDropzone').removeAttribute('role');$('#bannerDropzone').removeAttribute('tabindex');
@@ -320,14 +315,13 @@
       if(!groups.length||!upload&&failures.length){setNotice(failures[0]?.error||'exportError');return;}
       commitOutputs(groups,project,upload?0:state.activeIndex,upload?failures:state.failures);
     }catch(error){
-      if(error.message!=='modeChanged')setNotice(errorKey(error));
+      setNotice(errorKey(error));
     }finally{
       progress?.finish();state.busy=false;state.busyMessage=null;syncControls();
-      if(state.modeRefresh)refreshCompression();
     }
   }
   async function selectProject(project){
-    if(state.busy||project===state.project&&state.outputs.length&&state.outputMode===webpMode())return;
+    if(state.busy||project===state.project&&state.outputs.length)return;
     if(!state.groups.length){state.project=project;state.phase='empty';setNotice(null);syncLanguage();return;}
     return generate(state.groups,project);
   }
@@ -340,30 +334,18 @@
     if(selected.length===1&&firstError){setNotice(firstError);return;}
     return generate(sourceNames(selected),state.project,{upload:true});
   }
-  async function refreshCompression(){
-    if(state.busy||location.hash!=='#banners')return;
-    state.modeRefresh=false;
-    if(!state.groups.length||state.outputs.length&&state.outputMode===webpMode())return;
-    return generate(state.groups,state.project);
-  }
-  document.addEventListener('webp:mode-change',()=>{
-    state.modeRefresh=state.busy||state.groups.length>0;
-    for(const file of state.outputs)URL.revokeObjectURL(file.url);
-    state.outputs=[];state.outputMode=null;
-    syncLanguage();if(!state.busy)refreshCompression();
-  });
   async function downloadAll(){
-    if(state.busy||!state.outputs.length)return;const mode=webpMode();
+    if(state.busy||!state.outputs.length)return;
     state.busy=true;state.phase='processing';state.busyMessage='packaging';setNotice(null);syncControls();let url;
     try{
       const zip=new JSZip();for(const file of state.outputs)zip.file(file.name,file.blob);
-      const blob=await zip.generateAsync({type:'blob',compression:'STORE'});if(mode!==webpMode())return;url=URL.createObjectURL(blob);
+      const blob=await zip.generateAsync({type:'blob',compression:'STORE'});url=URL.createObjectURL(blob);
       const link=document.createElement('a');link.href=url;link.download='Fun-Toolkit-Banners.zip';link.hidden=true;document.body.append(link);link.click();window.Hub?.record('banner','download');link.remove();
       state.phase='success';
       // Leave the browser time to start reading the downloadable Blob.
       const downloadUrl=url;setTimeout(()=>URL.revokeObjectURL(downloadUrl),60000);url=null;
     }catch(error){setNotice('zipError')}
-    finally{if(url)URL.revokeObjectURL(url);state.busy=false;state.busyMessage=null;syncControls();if(state.modeRefresh)refreshCompression()}
+    finally{if(url)URL.revokeObjectURL(url);state.busy=false;state.busyMessage=null;syncControls()}
   }
   $('#bannerPreviewBlack').addEventListener('click',()=>setPreviewBackground('black'));
   $('#bannerPreviewTransparent').addEventListener('click',()=>setPreviewBackground('transparent'));
@@ -386,7 +368,7 @@
   document.addEventListener('dragover',event=>{if(active()&&Array.from(event.dataTransfer?.types||[]).includes('Files')){event.preventDefault();dropzone.classList.add('drag')}});
   document.addEventListener('dragleave',event=>{if(!event.relatedTarget)dropzone.classList.remove('drag')});
   document.addEventListener('drop',event=>{dropzone.classList.remove('drag');if(active()&&event.dataTransfer?.files.length){event.preventDefault();return loadFiles(event.dataTransfer.files)}});
-  window.addEventListener('hashchange',()=>{dropzone.classList.remove('drag');if(active()&&(state.modeRefresh||state.image&&state.outputMode!==webpMode()))refreshCompression()});
+  window.addEventListener('hashchange',()=>dropzone.classList.remove('drag'));
   $('#bannerDownloadAll').addEventListener('click',downloadAll);
   window.addEventListener('pagehide',event=>{if(!event.persisted)state.outputs.forEach(file=>URL.revokeObjectURL(file.url))});
   window.BannerTool={syncLanguage};

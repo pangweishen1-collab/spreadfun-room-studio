@@ -10,13 +10,14 @@ function node(tag='div'){
     addEventListener:(name,fn)=>events.set(name,fn),click(){events.get('click')?.()},
     querySelector(selector){return selector==='[aria-busy="true"]'?(this.busy?node():null):this.anchor||null}};
 }
-const owners=['#roomTool','#avatarTool','#bannerTool','#giftPreviewTool','#resourceTool'];
-for(const selector of owners){const owner=node(),anchor=node();anchor.parentElement=node();owner.anchor=anchor;nodes.set(selector,owner);}
+const owners=['#roomTool','#avatarTool','#giftPreviewTool','#resourceTool'];
+for(const selector of [...owners,'#bannerTool']){const owner=node(),anchor=node();anchor.parentElement=node();owner.anchor=anchor;nodes.set(selector,owner);}
 nodes.set('#resourceTarget',{value:'custom'});nodes.set('input[name="resourceFormat"][value="webp"]',{checked:false});
 const document={documentElement:{lang:'zh-CN'},querySelector:selector=>nodes.get(selector)||null,createElement:node,addEventListener:(name,fn)=>documentEvents.set(name,fn)};
 const window={FunWebP:{getMode:()=>mode,getPending:()=>pending,setMode(value){if(pending)return false;mode=value;changes++;documentEvents.get('webp:mode-change')?.();return true}},addEventListener:(name,fn)=>windowEvents.set(name,fn)};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../webp-settings.js'),'utf8'),{window,document,MutationObserver:class{constructor(fn){observers.push(fn)}observe(){}}});
 const group=selector=>{const a=nodes.get(selector).anchor;return selector==='#giftPreviewTool'?a.parentElement.afterNode:a.afterNode},buttons=selector=>group(selector).children[1].children;
+assert.equal(group('#bannerTool'),undefined,'Banner uses a fixed high-quality profile');
 for(const owner of owners){assert.ok(group(owner));assert.equal(buttons(owner)[0].getAttribute('aria-pressed'),'true');assert.equal(buttons(owner)[0].textContent,'高清压缩');assert.equal(buttons(owner)[1].textContent,'严格无损');}
 assert.equal(group('#resourceTool').hidden,true,'PNG does not show WebP-only settings');
 buttons('#roomTool')[1].click();assert.equal(mode,'lossless');assert.equal(changes,1);
@@ -27,4 +28,4 @@ nodes.get('input[name="resourceFormat"][value="webp"]').checked=true;documentEve
 nodes.get('#resourceTarget').value='android';documentEvents.get('change')();assert.equal(group('#resourceTool').hidden,true,'market PNG presets stay isolated');
 document.documentElement.lang='en';observers[0]();for(const owner of owners){assert.equal(buttons(owner)[0].textContent,'High quality');assert.equal(buttons(owner)[1].textContent,'Exact lossless');}
 documentEvents.get('webp:tool-state')({detail:{tool:'room',busy:true}});assert.ok(buttons('#roomTool').every(button=>button.disabled),'room ZIP work remains locked after encoder requests finish');documentEvents.get('webp:tool-state')({detail:{tool:'room',busy:false}});assert.ok(buttons('#roomTool').every(button=>!button.disabled));
-console.log('webp-settings: five synchronized image-tool controls, profile switch, language, encoder/tool busy locks and WebP-only resource visibility passed.');
+console.log('webp-settings: synchronized controls, fixed Banner mode, profile switch, language and busy locks passed.');

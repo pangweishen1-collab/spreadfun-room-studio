@@ -1,5 +1,10 @@
 # 更新记录
 
+## 1.29.3 - 2026-12-16
+
+- Use the high-quality WebP profile for Banner downloads and batch ZIP exports.
+- Add `游戏Banner` to Hapi Ludo game Banner filenames for individual and ZIP downloads.
+
 ## 1.29.2 - 2026-12-15
 
 - Require a 240 × 240 cover and 200 × 200 face PNGs for purple dice uploads. Report the filename and actual dimensions before staging a mismatched file.

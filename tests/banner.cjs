@@ -54,7 +54,7 @@ class MockZip{
 const sandbox={location:{hash:'#banners'},window:{FunWebP:{getMode:()=>compressionMode},addEventListener(k,fn){windowListeners.set(k,fn)},Hub:{record(tool,type,count=1){events.push({tool,type,count})}},FunToolkitUI:{setState(tool,state){uiStates.push({tool,...state})},reveal(node){reveals.push(node)}}},document,Image:MockImage,JSZip:MockZip,language:'en',Blob,TextEncoder,Uint8Array,Number,Math,Array,Object,Promise,Error,String,Date,Set,console,
   URL:{createObjectURL(blob){const url='blob:banner-'+ ++serial;urls.set(url,blob);return url},revokeObjectURL(url){revoked.add(url);urls.delete(url)}},
   setTimeout(fn,delay){if(delay<60000)queueMicrotask(fn);else timers.push(fn);return serial},clearTimeout(){},
-  prepareBannerWebP:async()=>{},canvasToWebP:async(canvas,options)=>{assert.ok(['high','lossless'].includes(options.mode));assert.equal(feedback().phase,'processing','real encoding uses processing feedback');encodes.push({canvas,width:canvas.width,height:canvas.height,mode:options.mode});if(holdEncode)await holdEncode;if(encodeFails||encodes.length===failEncodeAt)throw Error('encode failed');return new Blob(['webp-'+encodes.length],{type:'image/webp'})}};
+  prepareBannerWebP:async()=>{},canvasToWebP:async(canvas,options)=>{assert.equal(options.mode,'high');assert.equal(feedback().phase,'processing','real encoding uses processing feedback');encodes.push({canvas,width:canvas.width,height:canvas.height,mode:options.mode});if(holdEncode)await holdEncode;if(encodeFails||encodes.length===failEncodeAt)throw Error('encode failed');return new Blob(['webp-'+encodes.length],{type:'image/webp'})}};
 sandbox.window.JSZip=MockZip;
 let source=fs.readFileSync(path.join(__dirname,'../banner.js'),'utf8');
 const marker='window.BannerTool={syncLanguage};';
@@ -108,6 +108,9 @@ function assertPreviewBackground(value){
   assert.deepEqual(uiStates.slice(feedbackStart).map(state=>state.phase).filter((phase,index,phases)=>index===0||phase!==phases[index-1]),['loading','processing','success']);
   assert.deepEqual(reveals,[get('#bannerPreviews'),get('#bannerOutputList')],'only committed preview and result surfaces reveal');
   assert.deepEqual(Array.from(api.state.outputs,o=>[o.kind,o.width,o.height]),[['room',640,200],['game',684,240]]);
+  assert.deepEqual(Array.from(api.state.outputs,o=>o.name),[
+    'landscape-hapi-ludo-room-banner-640x200.webp','landscape-hapi-ludo-游戏Banner-684x240.webp',
+  ]);
   assert.deepEqual(encodes.map(e=>[e.width,e.height]),[[640,200],[684,240]]);
   assert.equal(recorded('generated'),2,'one successful upload produces two countable files');assert.equal(recorded('download'),0);
   assert.equal(get('#bannerResolutionNote').classList.contains('hidden'),true,'a sufficiently large original needs no enlargement warning');
@@ -226,12 +229,11 @@ function assertPreviewBackground(value){
   assert.equal(get('#bannerStatus').textContent,'2 files ready');assert.ok(get('#bannerProjectCatalog').children.every(button=>!button.disabled));
   assert.equal(recorded('generated'),beforeFailure+2);assert.equal(revoked.has(fourfunOutput.url),true);
   await api.downloadAll();assert.equal(zips.at(-1).files.length,2);
-  compressionMode='lossless';docListeners.get('webp:mode-change')();
-  for(let i=0;i<10&&api.state.busy;i++)await new Promise(setImmediate);
-  assert.equal(api.state.outputs.length,2);assert.ok(api.state.outputs.every(file=>file.mode==='lossless'),'active Banner results regenerate from the source in the new profile');
-  const strictSource=api.state.image,strictEncodes=encodes.length;sandbox.location.hash='#resources';compressionMode='high';docListeners.get('webp:mode-change')();assert.equal(api.state.outputs.length,0,'inactive Banner downloads are invalidated immediately');assert.equal(encodes.length,strictEncodes,'inactive Banner does not do hidden encoding');
-  sandbox.location.hash='#banners';windowListeners.get('hashchange')();for(let i=0;i<10&&api.state.busy;i++)await new Promise(setImmediate);
-  assert.ok(api.state.outputs.every(file=>file.mode==='high'));assert.equal(api.state.image,strictSource,'mode changes retain and reuse the source image');
+  const highOutputs=api.state.outputs,highEncodes=encodes.length;
+  compressionMode='lossless';docListeners.get('webp:mode-change')?.();
+  assert.equal(api.state.outputs,highOutputs,'other tools cannot invalidate Banner downloads');
+  assert.equal(encodes.length,highEncodes);
+  // The subsequent batch must still use high while the shared setting is lossless.
   sandbox.navigator={hardwareConcurrency:8};
   const priorCount=recorded('generated'),priorEncodes=encodes.length;
   let release;
@@ -251,6 +253,7 @@ function assertPreviewBackground(value){
   assert.equal(encodes.length,beforePreview,'switching batch previews does not encode');
   await api.downloadAll();
   assert.equal(zips.at(-1).files.length,4);
+  assert.equal(zips.at(-1).files.filter(file=>file.name.endsWith('-游戏Banner-684x240.webp')).length,2);
   assert.equal(new Set(zips.at(-1).files.map(file=>file.name)).size,4);
   assert.equal(zips.at(-1).options.compression,'STORE');
   assert.match(zips.at(-1).files[2].name,/^same-2-/);

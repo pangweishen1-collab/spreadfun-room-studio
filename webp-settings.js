@@ -5,7 +5,6 @@
   const definitions=[
     ['room','#roomTool','#exportsPanel .output-title-row'],
     ['avatar','#avatarTool','.frame-export .output-title-row'],
-    ['banner','#bannerTool','.banner-export .output-title-row'],
     ['gift','#giftPreviewTool','#giftPreviewAdjustTitle'],
     ['resources','#resourceTool','#resourceExportTitle']
   ];
