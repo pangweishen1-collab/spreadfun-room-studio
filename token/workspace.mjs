@@ -1,5 +1,5 @@
 import {diceFilePath, readDropFiles} from '../dice/upload-input.mjs';
-import {makeTokenZip, prepareToken, tokenFileKey, tokenPackageName, TOKEN_TRAIL_KEYS} from './engine.mjs?v=20261111-token4';
+import {makeTokenZip, prepareToken, tokenFileKey, tokenPackageName, TOKEN_TRAIL_KEYS} from './engine.mjs?v=20261216-green-package';
 import {
   createTokenRenderer, recordTokenVideo, TOKEN_ROUND_SECONDS
 } from './renderer.mjs?v=20261126-hd-preview';

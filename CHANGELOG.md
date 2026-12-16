@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.29.4 - 2026-12-16
+
+- Export green tokens in the Cowboy package layout with a 1024 × 128 atlas, Spine 4.2.43 skeleton, source PNGs and four sound files.
+
 ## 1.29.3 - 2026-12-16
 
 - Use the high-quality WebP profile for Banner downloads and batch ZIP exports.
