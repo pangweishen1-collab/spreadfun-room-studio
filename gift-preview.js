@@ -23,7 +23,7 @@
   let activeJob=null,batchStatus=null,replaceOnPick=false;
   const t=key=>(copy[language]||copy.en)[key]||copy.en[key]||key;
   let renderRequest=0,drag=null,loadToken=0,editGroup=null,wheelTimer=0,hoverPoint=null,mattingTimer=0,mattingPresentation=0,mattingPercent=0,mattingVisible=false;
-  const webpMode=()=>window.FunWebP?.getMode?.()||'high';
+  const webpMode=()=>window.FunWebP?.getMode?.('gift')||'high';
   const busy=()=>state.loading||state.exporting||state.removing;
   const snapshot=()=>({settings:{...state.settings},strokes:state.strokes,baseMask:state.baseMask,mode:state.mode,side:state.side});
   let history=window.GiftPreviewHistory.create(snapshot());
@@ -441,7 +441,7 @@
     root.querySelectorAll('[data-gift-i18n]').forEach(node=>node.textContent=t(node.dataset.giftI18n));syncControls();setBackground(state.background);
   }
   function activate(){if(state.download&&!state.download.key.endsWith(':'+webpMode()))releaseDownload();syncControls();if(state.image)scheduleRender()}
-  document.addEventListener('webp:mode-change',()=>{releaseDownload();syncControls()});
+  document.addEventListener('webp:mode-change',event=>{if(event?.detail?.tool&&event.detail.tool!=='gift')return;releaseDownload();syncControls()});
   const input=$('#giftPreviewInput');
   function pickFiles(replace=false){
     if(busy())return;

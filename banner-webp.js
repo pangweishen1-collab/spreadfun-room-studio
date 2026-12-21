@@ -1,23 +1,23 @@
-/* Shared on-device WebP output. High quality by default; exact lossless opt-in. */
+/* All tools start in HD. Explicit lossless choices last for this page only. */
 'use strict';
-let webpBackend,webpPending=0,webpMode='high';
-const webpModeKey='fun-toolkit-webp-mode';
-try{const saved=globalThis.localStorage?.getItem(webpModeKey);if(['high','lossless'].includes(saved))webpMode=saved}catch(ignored){}
+let webpBackend,webpPending=0;
+const webpModes=new Map();
 function webpEvent(name,detail){if(typeof document!=='undefined'&&typeof CustomEvent==='function')document.dispatchEvent(new CustomEvent(name,{detail}));}
 const webpSettings={
-  getMode:()=>webpMode,
+  getMode:(tool='default')=>webpModes.get(tool)||'high',
   getPending:()=>webpPending,
-  setMode(mode){
+  setMode(mode,tool='default'){
     if(!['high','lossless'].includes(mode)||webpPending)return false;
-    if(mode===webpMode)return true;
-    const previous=webpMode;webpMode=mode;
-    try{globalThis.localStorage?.setItem(webpModeKey,mode)}catch(ignored){}
-    webpEvent('webp:mode-change',{mode,previous});return true;
+    const previous=webpSettings.getMode(tool);
+    if(mode===previous)return true;
+    webpModes.set(tool,mode);
+    webpEvent('webp:mode-change',{tool,mode,previous});
+    return true;
   }
 };
 if(typeof window!=='undefined')window.FunWebP=webpSettings;
 function createWebPWorker(){
-  const worker=new Worker('./webp-encoder-worker.mjs?v=20261112-webp-clarity',{type:'module'}),pending=new Map();
+  const worker=new Worker('./webp-encoder-worker.mjs?v=20261221-site-hd',{type:'module'}),pending=new Map();
   let serial=0,failed=false;
   function fail(error){
     if(failed)return;failed=true;worker.terminate();
@@ -56,7 +56,7 @@ function createWebPPool(){
     }
     if(!backend){
       limit=1;
-      const module=await import('./webp-encode.mjs?v=20261112-webp-clarity');
+      const module=await import('./webp-encode.mjs?v=20261221-site-hd');
       await module.prepareLosslessWebP();
       backend={encode:(data,width,height,mode)=>module.encodeWebP(data,width,height,{mode}),dispose(){}};
     }

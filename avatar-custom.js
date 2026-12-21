@@ -57,7 +57,7 @@ const busy=()=>state.loading||state.imageLoading||state.exporting||state.assetBu
 const weights=()=>['bebas','pacifico'].includes($('avatarCustomFont').value)?[400,700]:$('avatarCustomFont').value==='oswald'?[400,500,600,700]:[400,500,600,700,800];
 const weight=()=>Number($('avatarCustomWeight').value)||fonts[$('avatarCustomFont').value]?.[1]||600;
 const cssFont=(size=Number($('avatarCustomFontSize').value))=>`${weight()} ${size}px "${(fonts[$('avatarCustomFont').value]||fonts.inter)[0]}"`;
-const mode=()=>window.FunWebP?.getMode?.()||'high';
+const mode=()=>window.FunWebP?.getMode?.('avatar')||'high';
 const cleanName=name=>name.replace(/\.svga$/i,'').replace(/[\\/:*?"<>|]/g,'-').slice(0,100)||'avatar';
 function notice(key='',kind='error'){state.notice=key;state.noticeKind=kind;syncNotice()}
 const formatMB=(bytes,digits=2)=>(bytes/1e6).toFixed(digits);

@@ -1,4 +1,4 @@
-import {prepareProfileArtwork} from './gift-avatar-image.mjs?v=20261111-profile2';
+import {prepareProfileArtwork} from './gift-avatar-image.mjs?v=20261221-site-hd';
 import {bindPreviewSlotDrag} from './preview-slot-drag.mjs?v=20261111-profile1';
 
 const copy = {
@@ -439,7 +439,7 @@ function mountPreview(device, prefix, scenes) {
           if (sourceUrl) URL.revokeObjectURL(sourceUrl);
         }
       }
-      const blob = await window.canvasToLosslessWebP(canvas);
+      const blob = await window.canvasToWebP(canvas, {mode:'high'});
       const name = largeMedals ? 'medal-page' : mode === 'gift' ? 'gift-tray' : 'profile';
       downloadBlob(blob, `${project === 'hapi-ludo' ? '' : project + '-'}${name}-review-${canvas.width}x${canvas.height}.webp`);
       notice = {key: 'reviewDownloaded'};

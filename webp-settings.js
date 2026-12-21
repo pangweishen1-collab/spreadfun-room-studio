@@ -1,4 +1,4 @@
-/* One shared WebP preference, presented beside each image tool's outputs. */
+/* Independent WebP preferences, presented beside each image tool's outputs. */
 (() => {
   'use strict';
   const api=window.FunWebP;if(!api)return;
@@ -16,13 +16,13 @@
     const options=document.createElement('div');options.className='webp-settings-options';
     const buttons=['high','lossless'].map(mode=>{
       const button=document.createElement('button');button.type='button';button.dataset.webpMode=mode;
-      button.addEventListener('click',()=>{if(!button.disabled)api.setMode(mode);sync()});options.append(button);return button;
+      button.addEventListener('click',()=>{if(!button.disabled)api.setMode(mode,tool);sync()});options.append(button);return button;
     });
     group.append(options);(tool==='gift'?anchor.parentElement:anchor).after(group);groups.push({tool,owner,group,legend,buttons});
   }
   const setText=(node,value)=>{if(node.textContent!==value)node.textContent=value};
   function sync(){
-    const zh=document.documentElement.lang.startsWith('zh'),mode=api.getMode(),pending=api.getPending()>0;
+    const zh=document.documentElement.lang.startsWith('zh'),pending=api.getPending()>0;
     for(const {tool,owner,group,legend,buttons} of groups){
       const isWebP=tool!=='resources'||document.querySelector('#resourceTarget')?.value==='custom'&&!!document.querySelector('input[name="resourceFormat"][value="webp"]')?.checked;
       if(group.hidden===isWebP)group.hidden=!isWebP;
@@ -30,7 +30,7 @@
       const locked=pending||!!toolBusy.get(tool)||tool==='room'&&!!window.RoomWebP?.isBusy?.()||!!owner.querySelector('[aria-busy="true"]');
       for(const button of buttons){
         setText(button,button.dataset.webpMode==='high'?(zh?'高清压缩':'High quality'):(zh?'严格无损':'Exact lossless'));
-        const pressed=String(button.dataset.webpMode===mode);if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+        const pressed=String(button.dataset.webpMode===api.getMode(tool));if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
         if(button.disabled!==locked)button.disabled=locked;
       }
     }

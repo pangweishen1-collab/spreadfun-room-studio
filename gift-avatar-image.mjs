@@ -174,7 +174,7 @@ async function prepareImage(file, {isFrame = false, allowPng = isFrame, allowJpe
   try {
     const {image, width, height} = decoded;
     checkDimensions(decoded);
-    if (type === 'image/webp' && width === outputSide && height === outputSide && dimensions.width === width && dimensions.height === height) return source;
+    const original = type === 'image/webp' && width === outputSide && height === outputSide && dimensions.width === width && dimensions.height === height ? source : undefined;
     const canvas = document.createElement('canvas');
     canvas.width = outputSide;
     canvas.height = outputSide;
@@ -194,7 +194,7 @@ async function prepareImage(file, {isFrame = false, allowPng = isFrame, allowJpe
         context.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, outputSize, outputSize);
         if (side < outputSize) sharpenUpscaledAvatar(context);
       }
-      return await globalThis.canvasToLosslessWebP(canvas);
+      return await globalThis.canvasToWebP(canvas, {mode:'high', original});
     } catch (error) {
       throw avatarError('encode', error);
     }

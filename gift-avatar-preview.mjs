@@ -1,5 +1,5 @@
 import {bindPreviewSlotDrag} from './preview-slot-drag.mjs?v=20261111-profile1';
-import {GIFT_AVATAR_SEATS, prepareGiftAvatar, prepareGiftAvatarFrame} from './gift-avatar-image.mjs?v=20261204-yari';
+import {GIFT_AVATAR_SEATS, prepareGiftAvatar, prepareGiftAvatarFrame} from './gift-avatar-image.mjs?v=20261221-site-hd';
 
 const copy = {
   zh: {
@@ -501,7 +501,7 @@ download.addEventListener('click', async () => {
       const prefix = type === 'photo' ? 'avatar' : 'frame';
       for (const [index, asset] of layer.entries()) {
         if (!asset) continue;
-        const blob = asset.blob ?? await window.canvasToLosslessWebP(snapshots.get(asset));
+        const blob = asset.blob ?? await window.canvasToWebP(snapshots.get(asset), {mode:'high'});
         zip.file(`${prefix}-${String(index + 1).padStart(2, '0')}.webp`, blob);
         packed++;
       }
@@ -601,7 +601,7 @@ reviewDownload.addEventListener('click', async () => {
       }, {signal: job.signal});
       downloadFile(blob, `${filename}-6s.${extension}`);
     } else {
-      const blob = await window.canvasToLosslessWebP(base);
+      const blob = await window.canvasToWebP(base, {mode:'high'});
       job.signal.throwIfAborted();
       downloadFile(blob, `${filename}.webp`);
     }

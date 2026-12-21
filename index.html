@@ -1023,7 +1023,7 @@ body{min-width:320px}
     let zipFile=null, exportBusy=false, downloadNotice=null, importBusy=false;
     let roomFeedbackPhase="empty",roomModePending=false;
     const roomNow=()=>typeof performance!=='undefined'?performance.now():Date.now();
-    const roomWebPMode=()=>window.FunWebP?.getMode?.()||'high';
+    const roomWebPMode=()=>window.FunWebP?.getMode?.('room')||'high';
     const roomIsActive=()=>!document.querySelector('#roomTool').classList.contains('hidden');
     function ensureRoomWebPMode(){
       if(!batchJobs.length){roomModePending=false;return}
@@ -1156,7 +1156,7 @@ body{min-width:320px}
     const dz=document.querySelector('#dropZone');dz.addEventListener('click',()=>pickRoomFiles());dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pickRoomFiles()}});['dragenter','dragover'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.add('drag')}));['dragleave','drop'].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.classList.remove('drag')}));dz.addEventListener('drop',e=>batch(e.dataTransfer.files));document.querySelector('#batchInput').onchange=e=>{batch(e.target.files);e.target.value=''};const previewStage=document.querySelector('#previewStage');document.querySelector('#previewUploadButton').addEventListener('click',e=>{e.stopPropagation();pickRoomFiles()});previewStage.addEventListener('click',()=>{if(!batchJobs.length)pickRoomFiles()});previewStage.addEventListener('keydown',e=>{if(!batchJobs.length&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pickRoomFiles()}});['dragenter','dragover'].forEach(n=>previewStage.addEventListener(n,e=>{e.preventDefault();if(!batchJobs.length)previewStage.classList.add('drag')}));['dragleave','drop'].forEach(n=>previewStage.addEventListener(n,e=>{e.preventDefault();previewStage.classList.remove('drag')}));previewStage.addEventListener('drop',e=>batch(e.dataTransfer.files));
     window.UploadPaste?.register({zone:previewStage,isActive:()=>!document.querySelector('#roomTool').classList.contains('hidden'),isBusy:()=>exportBusy||importBusy,onFiles:batch});
     window.RoomWebP={activate:ensureRoomWebPMode,isBusy:()=>exportBusy||importBusy};
-    document.addEventListener('webp:mode-change',()=>{roomModePending=true;void ensureRoomWebPMode()});
+    document.addEventListener('webp:mode-change',event=>{if(event.detail?.tool&&event.detail.tool!=='room')return;roomModePending=true;void ensureRoomWebPMode()});
     async function renderBatchPreviews(){
       await fgReady;
       const grid=document.querySelector('#previewGrid');grid.replaceChildren();grid.classList.remove('count-1','count-2','count-3');grid.classList.add(`count-${Math.min(batchJobs.length,3)}`);
@@ -1289,27 +1289,27 @@ const fgReady=load(fg,fgUrl);fgReady.catch(()=>showDownloadNotice('generationErr
   </script>
   <script src="vendor/jszip-3.10.1.min.js"></script>
   <script src="vendor/svga-2.3.2.min.js?v=20261110-svga-assets"></script>
-  <script src="banner-webp.js?v=20261112-webp-clarity"></script>
-  <script src="webp-settings.js?v=20261216-hd-webp"></script>
+  <script src="banner-webp.js?v=20261221-site-hd"></script>
+  <script src="webp-settings.js?v=20261221-site-hd"></script>
   <script src="project-selector.js?v=20261120-defer-images"></script>
   <script src="banner.js?v=20261216-game-banner-name"></script>
   <script src="hub.js?v=20261125-issue-feedback"></script>
   <script src="market-icon-png.js?v=20261024-resources-nav1"></script>
-  <script src="resource-library.js?v=20261030-webp2"></script>
+  <script src="resource-library.js?v=20261221-site-hd"></script>
   <script src="gift-preview-render.js?v=20261025-quality1"></script>
   <script src="gift-preview-history.js?v=20261024-matting1"></script>
   <script src="gift-background.js?v=20261111-prewarm1"></script>
-  <script src="gift-preview.js?v=20261112-webp-clarity"></script>
-  <script type="module" src="profile-preview.mjs?v=20261204-yari-medal-size"></script>
-  <script type="module" src="gift-avatar-preview.mjs?v=20261204-yari"></script>
+  <script src="gift-preview.js?v=20261221-site-hd"></script>
+  <script type="module" src="profile-preview.mjs?v=20261221-site-hd"></script>
+  <script type="module" src="gift-avatar-preview.mjs?v=20261221-site-hd"></script>
   <script src="vap-player.js?v=20261111-official-pack"></script>
   <script src="vap-resource-editor.js?v=20261111-upload-progress"></script>
   <script src="vap-batch.js?v=batch-2"></script>
   <script src="vap-tool.js?v=batch-2"></script>
   <script src="dice-embed.js?v=20261103-dice1"></script>
-  <script src="toolkit.js?v=20261111-token1"></script>
+  <script src="toolkit.js?v=20261221-site-hd"></script>
   <script src="issue-feedback.js?v=20261125-issue-autofill"></script>
   <script type="module" src="token/workspace.mjs?v=20261216-green-package"></script>
-  <script type="module" src="vap-review.js?v=20261121-background-menu"></script>
-  <script type="module" src="avatar-custom.js?v=20261116-avatar-memory-gold"></script>
+  <script type="module" src="vap-review.js?v=20261221-site-hd"></script>
+  <script type="module" src="avatar-custom.js?v=20261221-site-hd"></script>
 </body></html>

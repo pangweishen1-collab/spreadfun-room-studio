@@ -31,7 +31,7 @@
       batchTitle:'SVGA 文件队列',addSvga:'添加 SVGA',downloadAllFrames:'批量导出 · ZIP',removeSvga:'移除文件',batchPartial:'部分文件未能导出，成功文件已打包。',batchFailed:'没有可导出的成品，请重试。',batchProgress:'已完成',batchOf:'/',typeError:'请选择 .svga 文件。',sizeError:'文件过大，请选择 50 MB 以内的 SVGA。',loadError:'无法读取该 SVGA，文件可能损坏或格式不受支持，请更换文件。',loadTimeout:'动画读取超时，请尝试其他文件。',unavailable:'动画播放器未能加载，请刷新页面后重试。',invalidAnimation:'该 SVGA 的尺寸无效或没有可播放的帧。',exportError:'导出失败，请重试。',saved:'已发起下载，请查看浏览器的下载列表。',retry:'再次下载',frame:'第',original:'原始尺寸',seconds:'秒',footerAuthor:'庞伟深',footerContact:'联系作者：庞伟深',navRoomTitle:'房间背景工具',navAvatarTitle:'头像框预览图生产工具'
     }
   };
-  const webpMode=()=>window.FunWebP?.getMode?.()||'high';
+  const webpMode=()=>window.FunWebP?.getMode?.('avatar')||'high';
   const state={video:null,file:null,frame:0,playing:false,loading:false,exporting:false,dimension:240,dimensionValid:true,active:'room',notice:null,download:null,downloadUrl:null,lastPreview:0,jobs:[],activeId:null,batching:false,batchProgress:null,downloadKind:null};
   let nextJobId=0,inputAction='append';
   const playerHost=$('#svgaPlayer'),output=$('#frameOutputCanvas'),input=$('#svgaInput');
@@ -346,7 +346,7 @@
   $('#svgaTimeline').addEventListener('input',event=>seek(Number(event.target.value)-1));$('#svgaFrameNumber').addEventListener('change',event=>seek(Number(event.target.value)-1));$('#svgaFrameNumber').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();seek(Number(event.target.value)-1)}});
   for(const id of ['#frameWidth','#frameHeight'])$(id).addEventListener('input',event=>changeDimension(event.target));
   $('#frameDownload').addEventListener('click',exportFrame);
-  document.addEventListener('webp:mode-change',()=>{releaseDownload();syncControls()});
+  document.addEventListener('webp:mode-change',event=>{if(event?.detail?.tool&&event.detail.tool!=='avatar')return;releaseDownload();syncControls()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',event=>{if(event.matches)pause()});
   new IntersectionObserver(entries=>{avatarPreviewVisible=entries[0].isIntersecting;if(!avatarPreviewVisible&&state.playing)pause()}).observe($('#svgaDropzone'));

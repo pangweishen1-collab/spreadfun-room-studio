@@ -839,7 +839,9 @@ async function compressTemplateBackground(file) {
     const w = image.width * ratio, h = image.height * ratio;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(image, (surface.width - w) / 2, (surface.height - h) / 2, w, h);
-    for (const quality of [.92,.8,.65,.5]) {
+    const hd = await window.canvasToWebP(surface, {mode:'high', original:file});
+    if (hd.size <= 512 * 1024) return hd;
+    for (const quality of [.8,.65,.5]) {
       const blob = await new Promise(resolve => surface.toBlob(resolve, 'image/webp', quality));
       if (blob?.type === 'image/webp' && blob.size <= 512 * 1024) return blob;
     }
