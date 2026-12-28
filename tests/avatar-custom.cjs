@@ -107,8 +107,10 @@ function harness() {
   h.get('avatarTool').classList.add('hidden');assert.equal(h.paste[0].isActive(),false,'route hiding also disables custom paste');h.get('avatarTool').classList.remove('hidden');
   h.controls.oldBusy=true;api.sync();api.chooseMode('images');assert.equal(api.state.mode,'custom');assert.equal(h.get('avatarImagesTab').disabled,true,'old workflow busy state locks the tabs');h.controls.oldBusy=false;api.sync();
   await api.loadFiles([h.file('bad.png')]);assert.equal(api.state.notice,'fileType');assert.equal(h.parses.length,0);
-  await api.loadFiles([{name:'huge.svga',size:50*1024*1024+1}]);assert.equal(api.state.notice,'fileSize');assert.equal(h.parses.length,0);
-  h.controls.readHold=deferred();const loading=api.loadFiles([h.file()]);assert.equal(api.state.loading,true);assert.equal(h.get('avatarCustomFields').disabled,true);assert.equal(h.get('avatarCustomUpload').disabled,true);assert.equal(h.get('avatarCustomTab').disabled,true);api.chooseMode('images');assert.equal(api.state.mode,'custom');h.controls.readHold.resolve();await loading;h.controls.readHold=null;
+  await api.loadFiles([{name:'huge.svga',size:100*1024*1024+1}]);assert.equal(api.state.notice,'fileSize');assert.equal(h.parses.length,0);
+  const limitFile=h.file();
+  Object.defineProperty(limitFile,'size',{value:100*1024*1024});
+  h.controls.readHold=deferred();const loading=api.loadFiles([limitFile]);assert.equal(api.state.loading,true);assert.equal(h.get('avatarCustomFields').disabled,true);assert.equal(h.get('avatarCustomUpload').disabled,true);assert.equal(h.get('avatarCustomTab').disabled,true);api.chooseMode('images');assert.equal(api.state.mode,'custom');h.controls.readHold.resolve();await loading;h.controls.readHold=null;
   assert.equal(api.state.file.name,'ring.svga');assert.equal(api.state.source.info.frames,60);assert.equal(api.state.frame,0);assert.ok(h.players[0].steps.some(x=>x.frame===0&&x.andPlay===false));assert.equal(h.get('avatarCustomExport').disabled,false);
   assert.equal(api.state.playing,true,'a successful visible upload starts playback');assert.equal(h.players[0].steps.at(-1).andPlay,true);assert.equal(h.get('avatarCustomPlayText').textContent,'Pause');
   h.get('avatarCustomPlay').click();assert.equal(api.state.playing,false,'the autoplay can be paused explicitly');h.get('avatarCustomPlay').click();assert.equal(api.state.playing,true,'explicit playback still resumes');
@@ -247,7 +249,7 @@ function harness() {
   assert.equal(pictureApi.state.image,firstImage,'a decoder failure keeps the old image and placement');assert.equal(pictureApi.state.result,imageAndTextResult);assert.ok(!picture.revoked.includes(firstImageUrl));
   picture.controls.pngFail=true;await pictureApi.loadImageFiles([picture.imageFile('bad.webp','image/webp')]);picture.controls.pngFail=false;
   assert.equal(pictureApi.state.image,firstImage,'a PNG conversion failure keeps the previous image');assert.equal(pictureApi.state.result,imageAndTextResult);assert.ok(!picture.revoked.includes(firstImageUrl));
-  const imageDecodeCount=picture.imageDecodes.length;await pictureApi.loadImageFiles([{name:'too-large.png',type:'image/png',size:20*1024*1024+1}]);assert.equal(picture.imageDecodes.length,imageDecodeCount,'oversize files are rejected before decoding');assert.equal(pictureApi.state.image,firstImage);
+  const imageDecodeCount=picture.imageDecodes.length;await pictureApi.loadImageFiles([{name:'too-large.png',type:'image/png',size:32*1024*1024+1}]);assert.equal(picture.imageDecodes.length,imageDecodeCount,'oversize files are rejected before decoding');assert.equal(pictureApi.state.image,firstImage);
   await pictureApi.loadImageFiles([picture.imageFile('bad.gif','image/gif')]);assert.equal(picture.imageDecodes.length,imageDecodeCount,'unsupported image formats do not enter the decoder');
   for(const [width,height] of [[0,200],[8193,1],[8192,8192]]){picture.controls.imageWidth=width;picture.controls.imageHeight=height;await pictureApi.loadImageFiles([picture.imageFile('huge.png')]);assert.equal(pictureApi.state.image,firstImage,'oversize decoded dimensions keep the previous editable image');assert.equal(picture.imageDecodes.at(-1).closed,true);}
   picture.controls.imageWidth=200;picture.controls.imageHeight=400;picture.controls.imageDecodeHold=deferred();

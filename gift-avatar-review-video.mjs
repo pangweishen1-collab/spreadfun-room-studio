@@ -11,7 +11,7 @@ const ENCODINGS = [
 ];
 
 async function openEncoder(M, canvas, signal) {
-  const options = {quality: new M.Quality({bitrate: 8_000_000}), bitrateMode: 'variable', latencyMode: 'quality'};
+  const options = {quality: new M.Quality({bitrate: 12_000_000}), bitrateMode: 'variable', latencyMode: 'quality'};
   const dimensions = {width: canvas.width, height: canvas.height, frameRate: FPS};
   for (const {codec, fullCodecString} of ENCODINGS) {
     signal?.throwIfAborted();

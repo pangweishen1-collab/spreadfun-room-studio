@@ -3,7 +3,7 @@
  * streams may be losslessly repacked; image layers are not flattened animation frames.
  */
 import {compressDeflate,optimizePngLossless} from './avatar-lossless.mjs';
-const MAX_INPUT_BYTES=50*1024*1024,MAX_DECODED_BYTES=150*1024*1024,MAX_FIELDS=1000000;
+const MAX_SVGA_BYTES=100*1024*1024,MAX_INPUT_BYTES=50*1024*1024,MAX_DECODED_BYTES=150*1024*1024,MAX_FIELDS=1000000;
 const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const parsedMarker=Symbol('parsedSvga');
 export const SVGA_MAX_OUTPUT_BYTES=3000000;
@@ -112,7 +112,7 @@ async function readZip(bytes,JSZip){
 export async function readSvga(input,{JSZip=globalThis.JSZip}={}){
   if(input?.[parsedMarker])return input;
   const bytes=asBytes(input);
-  if(bytes.length<4)fail('invalidSvga','SVGA is empty or truncated.');if(bytes.length>MAX_INPUT_BYTES)fail('tooLarge','Choose an SVGA under 50 MB.');
+  if(bytes.length<4)fail('invalidSvga','SVGA is empty or truncated.');if(bytes.length>MAX_SVGA_BYTES)fail('tooLarge','Choose an SVGA under 100 MB.');
   if(bytes[0]===80&&bytes[1]===75)return readZip(bytes,JSZip);
   const body=await transform(bytes,'inflate'),root=records(body),params=last(root,2);
   if(!params||params.wire!==2)fail('invalidSvga','SVGA is missing movie parameters.');

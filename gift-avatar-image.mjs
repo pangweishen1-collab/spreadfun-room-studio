@@ -7,7 +7,7 @@ export const GIFT_AVATAR_SEATS = [
 ];
 
 const outputSize = 240;
-const maxFileBytes = 16 * 1024 * 1024;
+const maxFileBytes = 32 * 1024 * 1024;
 const maxPixels = 16 * 1024 * 1024;
 const maxSide = 8192;
 

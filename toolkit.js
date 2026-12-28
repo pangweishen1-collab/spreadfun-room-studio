@@ -18,7 +18,7 @@
       play:'Play',pause:'Pause',previousFrame:'Previous frame',nextFrame:'Next frame',frameTimeline:'Frame timeline',scrubHint:'Drag to pause at a frame',currentFrame:'Current frame',localPrivacy:'Processed locally. Your files never leave this device.',
       exportTitle:'Export current frame',exportEmpty:'Your frame will appear here',outputDimensions:'Output dimensions',lockedRatio:'1:1 locked',width:'Width',height:'Height',dimensionError:'Enter a whole number from 16 to 2048.',
       downloadFrame:'Export WebP',exporting:'Exporting…',
-      batchTitle:'SVGA queue',addSvga:'Add SVGA',downloadAllFrames:'Export all · ZIP',removeSvga:'Remove file',batchPartial:'Some files could not be exported. The successful files are in the ZIP.',batchFailed:'No frames could be exported. Please retry.',batchProgress:'Exported',batchOf:'of',typeError:'Choose .svga files.',sizeError:'This file is too large. Choose an SVGA under 50 MB.',loadError:'Could not read this SVGA. The file may be damaged or unsupported. Try another file.',loadTimeout:'This SVGA took too long to load. Try another file.',unavailable:'The animation player could not load. Refresh the page and try again.',invalidAnimation:'This SVGA has invalid dimensions or no frames.',exportError:'Could not export this frame. Please try again.',saved:'Download requested. Check your browser downloads.',retry:'Download again',frame:'Frame',original:'Original',seconds:'s',footerAuthor:'Winsome',footerContact:'Contact author: Winsome',navRoomTitle:'Room backgrounds',navAvatarTitle:'Avatar frame preview maker'
+      batchTitle:'SVGA queue',addSvga:'Add SVGA',downloadAllFrames:'Export all · ZIP',removeSvga:'Remove file',batchPartial:'Some files could not be exported. The successful files are in the ZIP.',batchFailed:'No frames could be exported. Please retry.',batchProgress:'Exported',batchOf:'of',typeError:'Choose .svga files.',sizeError:'This file is too large. Choose an SVGA under 100 MB.',loadError:'Could not read this SVGA. The file may be damaged or unsupported. Try another file.',loadTimeout:'This SVGA took too long to load. Try another file.',unavailable:'The animation player could not load. Refresh the page and try again.',invalidAnimation:'This SVGA has invalid dimensions or no frames.',exportError:'Could not export this frame. Please try again.',saved:'Download requested. Check your browser downloads.',retry:'Download again',frame:'Frame',original:'Original',seconds:'s',footerAuthor:'Winsome',footerContact:'Contact author: Winsome',navRoomTitle:'Room backgrounds',navAvatarTitle:'Avatar frame preview maker'
     },
     zh: {
       diceNav:'骰子',diceTitle:'骰子预览',tokenNav:'棋子',tokenTitle:'棋子预览',vapNav:'VAP工具',vapTitle:'VAP 转换工具',resourcesNav:'资源库',navResourcesTitle:'资源库',giftPreviewNav:'预览图',giftPreviewTitle:'预览图',
@@ -28,7 +28,7 @@
       play:'播放',pause:'暂停',previousFrame:'上一帧',nextFrame:'下一帧',frameTimeline:'帧时间轴',scrubHint:'拖动即可停在指定帧',currentFrame:'当前帧',localPrivacy:'文件仅在本地处理，不会上传至服务器。',
       exportTitle:'导出当前帧',exportEmpty:'选择文件后显示当前帧',outputDimensions:'输出尺寸',lockedRatio:'1:1 比例锁定',width:'宽度',height:'高度',dimensionError:'请输入 16–2048 之间的整数。',
       downloadFrame:'导出 WebP',exporting:'正在导出…',
-      batchTitle:'SVGA 文件队列',addSvga:'添加 SVGA',downloadAllFrames:'批量导出 · ZIP',removeSvga:'移除文件',batchPartial:'部分文件未能导出，成功文件已打包。',batchFailed:'没有可导出的成品，请重试。',batchProgress:'已完成',batchOf:'/',typeError:'请选择 .svga 文件。',sizeError:'文件过大，请选择 50 MB 以内的 SVGA。',loadError:'无法读取该 SVGA，文件可能损坏或格式不受支持，请更换文件。',loadTimeout:'动画读取超时，请尝试其他文件。',unavailable:'动画播放器未能加载，请刷新页面后重试。',invalidAnimation:'该 SVGA 的尺寸无效或没有可播放的帧。',exportError:'导出失败，请重试。',saved:'已发起下载，请查看浏览器的下载列表。',retry:'再次下载',frame:'第',original:'原始尺寸',seconds:'秒',footerAuthor:'庞伟深',footerContact:'联系作者：庞伟深',navRoomTitle:'房间背景工具',navAvatarTitle:'头像框预览图生产工具'
+      batchTitle:'SVGA 文件队列',addSvga:'添加 SVGA',downloadAllFrames:'批量导出 · ZIP',removeSvga:'移除文件',batchPartial:'部分文件未能导出，成功文件已打包。',batchFailed:'没有可导出的成品，请重试。',batchProgress:'已完成',batchOf:'/',typeError:'请选择 .svga 文件。',sizeError:'文件过大，请选择 100 MB 以内的 SVGA。',loadError:'无法读取该 SVGA，文件可能损坏或格式不受支持，请更换文件。',loadTimeout:'动画读取超时，请尝试其他文件。',unavailable:'动画播放器未能加载，请刷新页面后重试。',invalidAnimation:'该 SVGA 的尺寸无效或没有可播放的帧。',exportError:'导出失败，请重试。',saved:'已发起下载，请查看浏览器的下载列表。',retry:'再次下载',frame:'第',original:'原始尺寸',seconds:'秒',footerAuthor:'庞伟深',footerContact:'联系作者：庞伟深',navRoomTitle:'房间背景工具',navAvatarTitle:'头像框预览图生产工具'
     }
   };
   const webpMode=()=>window.FunWebP?.getMode?.('avatar')||'high';
@@ -152,7 +152,7 @@
   }
   async function validateFile(file){
     if(!file||!file.name.toLowerCase().endsWith('.svga'))throw new Error('typeError');
-    if(file.size>50*1024*1024)throw new Error('sizeError');
+    if(file.size>100*1024*1024)throw new Error('sizeError');
     if(file.size<4)throw new Error('loadError');
     const header=new Uint8Array(await file.slice(0,4).arrayBuffer());
     if(header[0]===80&&header[1]===75){

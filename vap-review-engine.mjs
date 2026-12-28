@@ -304,13 +304,13 @@ const checkAbort = signal => {
 
 async function chooseReviewEncoding(M, count, signal) {
   const widths = count <= 3
-    ? [REVIEW_HD_TILE_WIDTH, REVIEW_STANDARD_TILE_WIDTH, 432]
-    : [REVIEW_STANDARD_TILE_WIDTH, 432];
-  const bitsPerPixelPerFrame = count === 2 ? .10 : .17;
+    ? [720, REVIEW_HD_TILE_WIDTH, REVIEW_STANDARD_TILE_WIDTH, 432]
+    : [REVIEW_HD_TILE_WIDTH, REVIEW_STANDARD_TILE_WIDTH, 432];
+  const bitsPerPixelPerFrame = .24;
   for (const tileWidth of widths) {
     const layout = reviewLayout(count, tileWidth);
-    const bitrate = clamp(Math.round(layout.width * layout.height * REVIEW_FPS * bitsPerPixelPerFrame), 2000000, 16000000);
-    const quality = new M.Quality({bitrate, bitrateMode: 'variable'});
+    const bitrate = clamp(Math.round(layout.width * layout.height * REVIEW_FPS * bitsPerPixelPerFrame), 4000000, 32000000);
+    const quality = new M.Quality({bitrate});
     for (const profile of ['high', 'main', 'baseline']) {
       checkAbort(signal);
       const codec = avcCodec(layout.width, layout.height, REVIEW_FPS, bitrate, profile);
@@ -352,7 +352,7 @@ export async function exportReviewMp4({background, clips, settings, labels}, {si
     const {canvas} = surface(layout.width, layout.height);
     renderer = createReviewRenderer(canvas, layout, {exportBackdrop: {background, labels}});
     output = new M.Output({format: new M.Mp4OutputFormat({fastStart: 'in-memory'}), target});
-    const source = new M.CanvasSource(canvas, {codec: 'avc', fullCodecString: codec, quality, latencyMode: 'quality', keyFrameInterval: 2});
+    const source = new M.CanvasSource(canvas, {codec: 'avc', fullCodecString: codec, quality, bitrateMode: 'variable', latencyMode: 'quality', keyFrameInterval: 2});
     output.addVideoTrack(source, {frameRate: REVIEW_FPS});
     await output.start();
     const readFrame = i => Promise.allSettled(readers.map(async reader => {

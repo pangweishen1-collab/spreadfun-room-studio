@@ -1,7 +1,7 @@
 import {listSvgaImages, readSvga} from './avatar-custom-engine.mjs?v=20261110-svga-layout';
 
 const SIDE = 240;
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
+const MAX_FILE_BYTES = 100 * 1024 * 1024;
 // There can be twenty simultaneous players. Limit decoded sprites, which
 // occupy more memory than their compressed SVGA bytes or 240px canvases.
 const MAX_BITMAP_BYTES = 8 * 1024 * 1024;
