@@ -4,7 +4,7 @@ import {generateSixFaceRuntime, GREEN_PACKING_VERSION} from './six-face/runtime.
 import {SIX_FACE_MOTION_VERSION} from './six-face/spine-builder.mjs';
 import {selectFaceFiles} from './six-face/import-faces.mjs';
 import {PURPLE_GYRO_MOTION_VERSION} from './purple-gyro/motion.mjs';
-import {DEFAULT_PURPLE_VARIANT,generatePurpleReferenceRuntime,PURPLE_REFERENCE_MOTION_VERSION,PURPLE_PLAN_02_MOTION_VERSION,PURPLE_PLAN_01R_MOTION_VERSION} from './purple-reference/runtime.mjs?v=20261215-atlas-fit';
+import {DEFAULT_PURPLE_VARIANT,generatePurpleReferenceRuntime,PURPLE_REFERENCE_MOTION_VERSION,PURPLE_PLAN_02_MOTION_VERSION,PURPLE_PLAN_01R_MOTION_VERSION} from './purple-reference/runtime.mjs?v=20261229-size';
 import {optimizeAtlasPng} from './atlas-png-optimizer.mjs';
 import {crc32Png} from './purple-01r/png-crc.mjs';
 export {DEFAULT_PURPLE_VARIANT};
@@ -97,7 +97,6 @@ export function validateSettings(payload, previous={name:'骰子预览',grade:'g
 
 const CRC_TABLE=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
 const resourceSide=slot=>slot==='大骰子'?240:200;
-const fixedPurpleResource=slot=>slot==='大骰子'||/^sz_[0-6]$/.test(slot);
 const PNG_SIGNATURE=[137,80,78,71,13,10,26,10];
 const isPng=bytes=>PNG_SIGNATURE.every((value,index)=>bytes[index]===value);
 
@@ -534,7 +533,7 @@ export function createLocalPreview(dependencies={}) {
       const verified=purple&&preparedPurple?.files?.find(file=>file.slot===entry.slot&&file.sha256===digest);
       const dimensions=verified?{width:verified.width,height:verified.height}
         :inspectPNG(bytes,entry.slot,entry.name,{flexible:true,fastCRC:purple});
-      if(purple&&fixedPurpleResource(entry.slot))checkResourceSize(dimensions,entry.slot,entry.name);
+      if(entry.slot!=='anchor')checkResourceSize(dimensions,entry.slot,entry.name);
       let alphaArea=verified?.alphaArea??(purple&&GREEN_SLOTS.includes(entry.slot)?null:0);
       // Explicit full faces are decoded and validated by the native generator.
       // Only automatic composition with a base needs a second alpha-area read.
@@ -664,7 +663,7 @@ export function createLocalPreview(dependencies={}) {
     for (const file of record.files) {
       const icon=file.slot==='大骰子';
       if(!icon&&(runtimeOnly||file.slot==='anchor'||compactGreenRuntime(record.runtime)&&['1','2'].includes(file.slot)))continue;
-      const png=record.grade==='purple'?await normalizeResourcePNG(file):file.blob;
+      const png=await normalizeResourcePNG(file);
       add(icon?'res/icon.png':'res/'+file.slot+'.png',png);
     }
     let skeleton;

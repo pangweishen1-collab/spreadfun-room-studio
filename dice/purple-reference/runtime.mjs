@@ -2,12 +2,12 @@ import {DICE_SIZE_SCALE} from '../presentation-scale.mjs';
 import {decodeFaceFiles} from '../six-face/import-faces.mjs';
 import {writeSpineBinary} from '../six-face/spine-binary.mjs';
 import {motionAt, exposureSamples, MOTION} from './motion.mjs';
-import {PLAN02_FIRST_NUMBERED_FRAME, PLAN02_FRONT_AT, settlingGain} from './presentation.mjs';
+import {PLAN02_FIRST_NUMBERED_FRAME, PLAN02_FRONT_AT} from './presentation.mjs';
 import {Proxy3DRenderer} from './proxy-3d.mjs';
 import {encodeAtlasPng} from './atlas-png.mjs';
 
-export const PURPLE_REFERENCE_MOTION_VERSION='purple05-reference-v9-settle-face';
-export const PURPLE_PLAN_02_MOTION_VERSION='purple02-reference-v12-balanced-size';
+export const PURPLE_REFERENCE_MOTION_VERSION='purple05-reference-v10-size';
+export const PURPLE_PLAN_02_MOTION_VERSION='purple02-reference-v13-size';
 export const PURPLE_PLAN_01R_MOTION_VERSION='purple01r-v4-green-landing';
 export const DEFAULT_PURPLE_VARIANT='01R';
 const motions = new Map([['01', 'A'], ['02', 'B'], ['05', 'E']]);
@@ -25,7 +25,7 @@ const plan02 = Object.freeze({
   pointAt:PLAN02_FRONT_AT, flatAt:MOTION.rollEnd,
   firstPointFrame:PLAN02_FIRST_NUMBERED_FRAME, handoffFrame:Math.ceil(MOTION.rollEnd * fps),
   narrowShutterAt:.4, singleExposureAt:.45,
-  zoomPeakAt:MOTION.zoomPeakAt, settledScale:settlingGain(MOTION.landAt),
+  zoomPeakAt:MOTION.zoomPeakAt, settledScale:1,
 });
 const pandaSourceHash='7170fdf8d46568fad5fd560b4d34cf740983dfe0a734abb293b6ecc451d5b6be';
 const plan02SharedOpening=new Set([1]);
@@ -243,7 +243,7 @@ function skeletonData(regions, motion, usePlan02, panda, landing) {
     .228, .47, .52, MOTION.shutterClearAt, MOTION.rollEnd, MOTION.zoomEnd, MOTION.settleEnd, MOTION.landAt,
   ])].sort((a, b) => a - b).filter((time, i, times) => i === 0 || Math.fround(time) !== Math.fround(times[i - 1]));
   const scale = keys.map(time => {
-    const value = motionAt(motion, time).zoom * settlingGain(time);
+    const value = motionAt(motion, time).zoom;
     return {time, x: value, y: value};
   });
   const bodyScale = usePlan02 ? scale.map(key => {
@@ -256,7 +256,7 @@ function skeletonData(regions, motion, usePlan02, panda, landing) {
     const [x, y] = motionAt(motion, time).offset;
     return {time, x, y: -y};
   });
-  const endScale=settlingGain(MOTION.landAt);
+  const endScale=1;
   const settle = {x:endScale,y:endScale};
   const resultFade = revealKeys(reveal => reveal);
   // Keep the solid face beneath the reveal while the new face gains coverage.
@@ -283,7 +283,7 @@ function skeletonData(regions, motion, usePlan02, panda, landing) {
     };
   }
   return {
-    skeleton: {spine: '4.2.43', x: -150, y: -150, width: 300, height: 300, fps, images: './res/', audio: './sound/'},
+    skeleton: {spine: '4.2.43', x: -100, y: -100, width: 200, height: 200, fps, images: './res/', audio: './sound/'},
     bones: [{name: 'root'}, {name: 'all', parent: 'root', scaleX: DICE_SIZE_SCALE, scaleY: DICE_SIZE_SCALE}, {name: 'body', parent: 'all'}, {name: 'shadow', parent: 'all', y: -59}],
     slots: [
       {name: 'anchor', bone: 'root', attachment: 'anchor', color: 'ffffff00'},

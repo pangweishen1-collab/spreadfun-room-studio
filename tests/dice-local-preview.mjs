@@ -319,10 +319,10 @@ const bare=sixOnly.map((file,index)=>({...file,name:(index+1)+'.png'})),bareSess
 for(const selection of [sixOnly.slice(1),[...sixOnly,sixOnly[0]]])assert.throws(()=>validatePurpleFiles(selection));
 const writesBeforeMissingBase=storage.writes;await rejects(()=>post('/api/preview/import',{...payload,name:'缺数字底图',composition:'digits',files:sixOnly}));assert.equal(storage.writes,writesBeforeMissingBase);
 const badHeroSelection=[...sixOnly,{...hero,data:'data:image/png;base64,broken'}],heroFallback=await post('/api/preview/import',{...payload,name:'可选大图损坏',files:badHeroSelection});assert.equal(heroFallback.kind,'purple-gyro');assert.equal(heroFallback.heroMissing,true);assert.equal(heroFallback.candidate.icon,null);assert.equal(heroFallback.files.length,6);assert.ok(heroFallback.candidate.warnings.length);
-for(const [name,side] of [['icon.png',200],['sz_0.png',240],['sz_1.png',240]]) {
+for(const grade of ['green','purple']) for(const [name,side] of [['icon.png',200],['sz_0.png',240],['sz_1.png',240],['1.png',240],['2.png',240]]) {
  const before=storage.writes;
  const selection=files.map(file=>file.name===name?{name,data:'data:image/png;base64,'+png(side).toString('base64')}:file);
- await assert.rejects(()=>post('/api/preview/import',{...payload,files:selection}),
+ await assert.rejects(()=>post('/api/preview/import',{...payload,grade,files:selection}),
    error=>error.payload?.code==='PNG_DIMENSIONS'&&error.message.startsWith(name));
  assert.equal(storage.writes,before);
 }
